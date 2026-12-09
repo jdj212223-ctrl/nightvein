@@ -23,6 +23,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NIGHTWALKER_AMBIENT = reg("nightwalker_ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> NIGHTWALKER_HURT = reg("nightwalker_hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> NIGHTWALKER_DEATH = reg("nightwalker_death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUNT_HORN = reg("hunt_horn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_LANCE = reg("blood_lance");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STAKE = reg("stake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COFFIN = reg("coffin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DOMINATE = reg("dominate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLOAK = reg("cloak");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Nightvein.id(name)));

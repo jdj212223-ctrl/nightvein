@@ -61,6 +61,8 @@ public final class ClientEvents {
             while (Keys.BAT.consumeClick()) send(ActionPayload.BAT);
             while (Keys.BLOOD_SENSE.consumeClick()) send(ActionPayload.BLOOD_SENSE);
             while (Keys.NIGHT_VISION.consumeClick()) send(ActionPayload.NIGHT_VISION);
+            while (Keys.LANCE.consumeClick()) send(ActionPayload.LANCE);
+            while (Keys.CLOAK.consumeClick()) send(ActionPayload.CLOAK);
         } else {
             for (var k : Keys.ALL) if (k != Keys.SKILLS) while (k.consumeClick()) { }
         }

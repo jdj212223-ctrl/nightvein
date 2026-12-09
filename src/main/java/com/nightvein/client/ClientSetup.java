@@ -3,6 +3,7 @@ package com.nightvein.client;
 import com.nightvein.Nightvein;
 import com.nightvein.client.gui.VampHud;
 import com.nightvein.client.render.NightwalkerRenderer;
+import com.nightvein.client.render.VampireHunterRenderer;
 import com.nightvein.registry.ModEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,6 +20,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ModEntities.NIGHTWALKER.get(), NightwalkerRenderer::new);
+        e.registerEntityRenderer(ModEntities.VAMPIRE_HUNTER.get(), VampireHunterRenderer::new);
     }
 
     @SubscribeEvent

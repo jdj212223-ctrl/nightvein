@@ -24,8 +24,12 @@ DATA = os.path.join(ROOT, "data", NS)
 MC_DATA = os.path.join(ROOT, "data", "minecraft")
 SR = 22050
 
-SKILLS = ["speed", "dash", "mist_step", "night_vision", "bat_form", "fangs", "regen", "blood_sense", "hypnosis", "sun_ward"]
-ITEMS = ["blood_bottle", "hawthorn_tincture", "sunlit_tincture"]
+SKILLS = ["speed", "dash", "mist_step", "night_vision", "bat_form", "fangs", "regen", "blood_sense", "hypnosis", "sun_ward",
+          "shadow_cloak", "blood_lance", "dominate"]
+ITEMS = ["blood_bottle", "hawthorn_tincture", "sunlit_tincture", "wooden_stake"]
+# Bumped whenever a skill or item is added, so the seeds of what came before never move.
+NEW_ITEM_SEED = {"wooden_stake": 20}
+NEW_SKILL_SEED = {"shadow_cloak": 60, "blood_lance": 61, "dominate": 62}
 
 
 def path(*p):
@@ -90,6 +94,9 @@ PALETTE = {
     "b": 0x2A1E26,  # bat
     "B": 0x4A3442,  # bat light
     "y": 0xFFD23F,  # eye glow
+    "o": 0xA0723E,  # wood
+    "O": 0x5E3E22,  # dark wood
+    "h": 0xD8B88A,  # fresh-cut wood
 }
 
 ICONS = {
@@ -288,6 +295,75 @@ ICONS = {
         "   v       v",
         "    vvvvvvv",
     ],
+    "wooden_stake": [
+        "",
+        "",
+        "             k",
+        "            khk",
+        "           khok",
+        "          kooOk",
+        "         kooOk",
+        "        kooOk",
+        "       kooOk",
+        "    kk kooOk",
+        "    kSkoOOk",
+        "     kSSOk",
+        "     kOkSk",
+        "    kOOk kk",
+        "    kOk",
+        "     k",
+    ],
+    "shadow_cloak": [
+        "      kkkk",
+        "     kGGGGk",
+        "    kGbbbbGk",
+        "    kGbkkbGk",
+        "   kGbkykybGk",
+        "   kGbkkkkbGk",
+        "   kGGbkkbGGk",
+        "  kGGGbbbbGGGk",
+        "  kGGGGGGGGGGk",
+        "  kGGVGGGGVGGk",
+        " kGGGVGGGGVGGGk",
+        " kGGVGGGGGGVGGk",
+        " kGVGGGGGGGGVGk",
+        "kGGGGGGGGGGGGGGk",
+        "kVGVGVGVGVGVGVGk",
+        " k k k k k k k",
+    ],
+    "blood_lance": [
+        "             kk",
+        "            kwk",
+        "           kprk",
+        "          kprRk",
+        "         kprRk",
+        "        kprRk",
+        "       krrRk",
+        "  r   krrRk",
+        "   r krrRk",
+        "    krRk",
+        "   krRk r",
+        "  krRk",
+        " krRk  r",
+        " kRk",
+        "  k   r",
+    ],
+    "dominate": [
+        "",
+        "  n  n  n  n",
+        "  nNnNnNnNnN",
+        "  NNNNNNNNNN",
+        "",
+        "   kkkkkkkk",
+        "  kvvvvvvvvk",
+        " kvvVkkkkVvvk",
+        " kvVkrrrrkVvk",
+        " kvVkrkkrkVvk",
+        " kvVkrrrrkVvk",
+        " kvvVkkkkVvvk",
+        "  kvvvvvvvvk",
+        "   kkkkkkkk",
+    ],
     "sun_ward": [
         "  N   n   N",
         "   N  n  N",
@@ -404,6 +480,81 @@ def nightwalker():
     eyes[12, 9:11] = (255, 40, 50, 255)
     eyes[12, 13:15] = (255, 40, 50, 255)
     write_png(eyes, ASSETS, "textures", "entity", "nightwalker_eyes.png")
+
+
+def box_uv(img, u, v, w, h, d, colour, seed, amp=4):
+    """Fills every face of one model cube (box UV layout) with a grainy colour; returns the front face's origin."""
+    img[v:v + d + h, u:u + 2 * d + 2 * w] = cloth(d + h, 2 * d + 2 * w, seed, colour, amp)
+    img[v:v + d, u:u + d] = 0                                 # the two unused corners of a box UV
+    img[v:v + d, u + d + 2 * w:u + 2 * d + 2 * w] = 0
+    return u + d, v + d
+
+
+def hunter():
+    """64x64 illager layout: weathered face, dark leather greatcoat, hawthorn sprig and silver at the collar."""
+    img = np.zeros((64, 64, 4), float)
+    skin = (190, 150, 118)
+    leather = (58, 40, 30)
+    coat = (40, 30, 26)
+    fx, fy = box_uv(img, 0, 0, 8, 10, 8, skin, 31, 5)         # head
+    img[0:8, 8:24, :3] = (44, 34, 30)                         # hair on top
+    img[fy:fy + 3, 0:32, :3] = (44, 34, 30)                   # hair all round, low on the brow
+    img[fy:fy + 10, 24:32, :3] = (44, 34, 30)                 # back of the head
+    img[fy + 4, fx + 1:fx + 3, :3] = (236, 232, 226)          # eyes
+    img[fy + 4, fx + 5:fx + 7, :3] = (236, 232, 226)
+    img[fy + 4, fx + 2, :3] = (40, 70, 60)
+    img[fy + 4, fx + 5, :3] = (40, 70, 60)
+    img[fy + 3, fx + 1:fx + 3, :3] = (60, 46, 38)             # brows, drawn down
+    img[fy + 3, fx + 5:fx + 7, :3] = (60, 46, 38)
+    img[fy + 7:fy + 10, fx:fx + 8, :3] = np.array(skin) * 0.72  # stubble
+    img[fy + 8, fx + 2:fx + 6, :3] = (96, 56, 48)             # mouth, set hard
+    img[fy + 5:fy + 7, fx + 6, :3] = (150, 70, 64)            # an old scar
+    box_uv(img, 24, 0, 2, 4, 2, np.array(skin) * 0.95, 32, 4)  # nose
+    bx, by = box_uv(img, 16, 20, 8, 12, 6, leather, 33, 3)    # body
+    img[by:by + 3, bx + 2:bx + 6, :3] = (210, 200, 180)       # shirt at the throat
+    img[by + 4, bx + 3:bx + 5, :3] = (200, 200, 210)          # silver
+    img[by + 3:by + 6, bx + 4 - 0, :3] = (200, 200, 210)
+    cx, cy = box_uv(img, 0, 38, 8, 20, 6, coat, 34, 3)        # greatcoat
+    img[cy:cy + 20, cx + 3:cx + 5, :3] = (24, 18, 16)         # where it closes
+    img[cy:cy + 2, cx:cx + 8, :3] = (70, 20, 24)              # red collar lining
+    img[cy + 9, cx:cx + 8, :3] = (20, 14, 12)                 # belt
+    for i, x in enumerate((0, 2, 5, 7)):                      # a row of stakes on the belt
+        img[cy + 8:cy + 11, cx + x, :3] = (200, 160, 100) if i % 2 else (176, 130, 76)
+    img[cy + 1, cx + 6, :3] = (90, 150, 60)                   # hawthorn sprig on the lapel
+    img[cy + 2, cx + 6, :3] = (190, 30, 40)
+    box_uv(img, 44, 22, 4, 8, 4, coat, 35, 3)                 # crossed arms (unused while it aims)
+    box_uv(img, 40, 38, 8, 4, 4, coat, 36, 3)
+    ax, ay = box_uv(img, 40, 46, 4, 12, 4, coat, 37, 3)       # arms: sleeves, gloved hands
+    img[ay + 9:ay + 12, 40:56, :3] = (30, 22, 18)
+    box_uv(img, 0, 22, 4, 12, 4, (46, 40, 38), 38, 3)         # legs
+    img[22 + 4 + 8:22 + 16, 0:16, :3] = (24, 18, 14)          # boots
+    write_png(img, ASSETS, "textures", "entity", "vampire_hunter.png")
+
+
+def coffin_textures():
+    """Coffin block faces: black-stained planks, silver trim, a cross on the lid at the head."""
+    def planks(seed):
+        img = cloth(16, 16, seed, (44, 26, 24), 3)
+        for y in (0, 5, 10, 15):
+            img[y, :, :3] *= 0.6
+        r = rng(seed + 1)
+        for _ in range(10):
+            y, x = r.integers(0, 16), r.integers(0, 14)
+            img[y, x:x + 3, :3] *= 0.82
+        return img
+
+    top = planks(71)
+    top[:, 0, :3] = top[:, 15, :3] = (150, 146, 156)
+    write_png(top, ASSETS, "textures", "block", "coffin_top.png")
+    head = top.copy()
+    head[3:13, 7:9, :3] = (196, 192, 204)
+    head[5:7, 4:12, :3] = (196, 192, 204)
+    head[3:13, 9, :3] = (110, 106, 116)
+    write_png(head, ASSETS, "textures", "block", "coffin_head_top.png")
+    side = planks(72)
+    side[0, :, :3] = side[15, :, :3] = (150, 146, 156)
+    side[1, :, :3] = (90, 14, 24)                             # red lining just showing under the lid
+    write_png(side, ASSETS, "textures", "block", "coffin_side.png")
 
 
 def logo():
@@ -569,11 +720,48 @@ def sounds():
     save("nightwalker_death", breath(1.8, 203, 70) * np.linspace(1, 0.2, int(1.8 * SR)) + sweep(160, 50, 1.8) * 0.3 * env(int(1.8 * SR), 0.1, 1), 0.7)
 
 
+def new_sounds():
+    """Added in 0.2.0, with their own generator, so the older sounds stay byte for byte as they were."""
+    r = rng(300)
+    # Hunting horn, far off: a low brass note that bends up and holds.
+    sec = 2.4
+    tt = t(sec)
+    f = 98 * (1 + 0.06 * np.minimum(tt / 0.25, 1)) * (1 + 0.004 * np.sin(2 * np.pi * 5 * tt))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    brass = sum(np.sin(k * ph) / k ** 0.8 for k in range(1, 9))
+    horn = lowpass(brass, 0.12) * env(len(tt), 0.18, 0.9)
+    save("hunt_horn", horn + 0.04 * lowpass(r.normal(0, 1, len(tt)), 0.02), 0.8)
+
+    # Blood lance: a wet crack, then something thrown hard.
+    n = int(0.45 * SR)
+    snap = highpass(r.normal(0, 1, int(0.03 * SR)), 0.6)
+    whoosh = lowpass(r.normal(0, 1, n), 0.25) * np.exp(-t(0.45) * 7)
+    save("blood_lance", mix(snap * 0.7, whoosh, sweep(700, 120, 0.45) * 0.25 * np.exp(-t(0.45) * 9)), 0.85)
+
+    # Stake: wood going in.
+    save("stake", mix(thump(140, 0.25, 18) * 1.1, np.concatenate([np.zeros(int(0.02 * SR)), highpass(r.normal(0, 1, int(0.06 * SR)), 0.3) * 0.5])), 0.9)
+
+    # Coffin lid: old wood dragged over wood.
+    n = int(1.0 * SR)
+    grain = lowpass(r.normal(0, 1, n), 0.06) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t(1.0)) ** 2)
+    save("coffin", grain * env(n, 0.05, 0.3) + 0.3 * sweep(90, 70, 1.0) * env(n, 0.1, 0.4), 0.7)
+
+    # Thrall: the hypnosis note, dropping into something that obeys.
+    tt = t(1.0)
+    save("dominate", (sweep(220, 110, 1.0) + sweep(223, 111, 1.0) + 0.5 * sweep(110, 55, 1.0, "saw") * 0.3) * env(len(tt), 0.05, 0.5), 0.6)
+
+    # Shadow cloak: a breath pulled in, and gone.
+    n = int(0.6 * SR)
+    save("cloak", lowpass(highpass(r.normal(0, 1, n), 0.2), 0.3) * np.linspace(1, 0, n) ** 2 * env(n, 0.08, 0.1), 0.5)
+
+
 SUBTITLES = {
     "bite": "Teeth sink in", "heartbeat": "Heart pounds", "turned": "Something dies and doesn't", "cure": "Blood runs warm again",
     "dash": "Vampire dashes", "mist": "Mist hisses", "hypnotize": "A will gives way", "bat": "Wings flutter",
     "tackle": "Something hits the floor", "bloodrush": "Chrome drinks", "crash": "Chrome runs dry",
     "nightwalker_ambient": "Nightwalker breathes", "nightwalker_hurt": "Nightwalker hisses", "nightwalker_death": "Nightwalker crumbles",
+    "hunt_horn": "A hunting horn, far off", "blood_lance": "Blood lance flies", "stake": "Stake goes in", "coffin": "Coffin lid scrapes",
+    "dominate": "A will is taken", "cloak": "Shadows close",
 }
 
 
@@ -587,6 +775,41 @@ def models():
     for name in ITEMS:
         write_json({"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{name}"}}, ASSETS, "models", "item", name + ".json")
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "nightwalker_spawn_egg.json")
+    write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "vampire_hunter_spawn_egg.json")
+    write_json({"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/wooden_stake"}}, ASSETS, "models", "item", "wooden_stake.json")
+    coffin_models()
+
+
+def coffin_models():
+    """Two blocks long, like a bed. Each half is one box; the head half's lid has the cross."""
+    def half(name, top):
+        face = {"texture": "#side"}
+        write_json({
+            "parent": "minecraft:block/block",
+            "textures": {"particle": f"{NS}:block/coffin_side", "side": f"{NS}:block/coffin_side", "top": f"{NS}:block/{top}"},
+            "elements": [{
+                "from": [1, 0, 0], "to": [15, 9, 16],
+                "faces": {
+                    "up": {"texture": "#top"}, "down": dict(face), "east": dict(face), "west": dict(face),
+                    "north": dict(face, cullface="north") if name == "coffin_foot" else dict(face),
+                    "south": dict(face) if name == "coffin_foot" else dict(face, cullface="south"),
+                },
+            }],
+        }, ASSETS, "models", "block", name + ".json")
+    half("coffin_head", "coffin_head_top")
+    half("coffin_foot", "coffin_top")
+    rot = {"north": 0, "east": 90, "south": 180, "west": 270}
+    variants = {}
+    for facing, y in rot.items():
+        for part in ("head", "foot"):
+            m = {"model": f"{NS}:block/coffin_{part}"}
+            if y:
+                m["y"] = y
+            variants[f"facing={facing},part={part}"] = m
+    write_json({"variants": variants}, ASSETS, "blockstates", "coffin.json")
+    write_json({"parent": f"{NS}:block/coffin_head", "display": {
+        "gui": {"rotation": [30, 160, 0], "translation": [0, 2, 0], "scale": [0.6, 0.6, 0.6]},
+    }}, ASSETS, "models", "item", "coffin.json")
 
 
 # =============================================================================== lang
@@ -602,6 +825,9 @@ SKILL_TEXT = {
     "blood_sense": ("Blood Sense", "Press C to toggle", ["Feel every heartbeat within 16 blocks, through walls. Red: blood. Grey: nothing inside at all. Purple: your own kind.", "32 blocks."]),
     "hypnosis": ("Hypnosis", "Press X while looking at something", ["Hold a mob still for 5 seconds; players get dizzy and slow. 2 blood.", "10 seconds, shorter cooldown."]),
     "sun_ward": ("Sun Ward", "Passive", ["The sun burns you less often.", "The sun no longer burns, it only weakens. Bat form survives it.", "The sun means nothing to you now."]),
+    "shadow_cloak": ("Shadow Cloak", "Press H to toggle", ["In the dark you can't be seen. Biting or striking shows you for a moment. Costs a little blood.", "Even dim light hides you, and anything chasing you from more than 4 blocks off loses you."]),
+    "blood_lance": ("Blood Lance", "Press Z", ["Throw a lance of your own blood up to 24 blocks: 6 damage. 2 blood.", "10 damage, and some of it comes back to you."]),
+    "dominate": ("Dominate", "Hypnotise a mob to take it", ["A mob you hypnotise wakes up as your thrall for 30 seconds: it follows you and fights what you fight.", "60 seconds, and up to three thralls at once."]),
 }
 
 
@@ -615,7 +841,36 @@ def lang():
         "item.nightvein.sunlit_tincture": "Sunlit Tincture",
         "item.nightvein.sunlit_tincture.desc": "Cures a vampire. Drink it standing in full sun, and hold on.",
         "item.nightvein.nightwalker_spawn_egg": "Nightwalker Spawn Egg",
+        "item.nightvein.vampire_hunter_spawn_egg": "Vampire Hunter Spawn Egg",
+        "item.nightvein.wooden_stake": "Wooden Stake",
+        "item.nightvein.wooden_stake.desc": "Triple damage against vampires, and a staked vampire can't heal, mist or fly for a few seconds.",
+        "block.nightvein.coffin": "Coffin",
+        "block.nightvein.coffin.desc": "Vampires: sleep in it by day to wake at dusk. Sunlight can't reach you in it.",
+        "block.nightvein.coffin.human": "You're not dead. Not yet.",
+        "block.nightvein.coffin.night": "Too restless to lie down at night. The night is for hunting.",
         "entity.nightvein.nightwalker": "Nightwalker",
+        "entity.nightvein.vampire_hunter": "Vampire Hunter",
+        "death.attack.nightvein.blood_lance": "%1$s was run through with blood",
+        "death.attack.nightvein.blood_lance.player": "%1$s was run through with %2$s's blood",
+        "key.nightvein.blood_lance": "Blood Lance",
+        "key.nightvein.shadow_cloak": "Shadow Cloak",
+        "hud.nightvein.cloaked": "UNSEEN",
+        "hud.nightvein.staked": "STAKED",
+        "hud.nightvein.thralls": "Thralls: %s",
+        "screen.nightvein.infamy": "Infamy: %s",
+        "screen.nightvein.infamy.hunted": "Infamy: %s  (they're coming for you)",
+        "msg.nightvein.hunt": "A horn, far off. Torches on the horizon. Someone is hunting you.",
+        "msg.nightvein.hunters_leave": "The hunters melt away with the dawn.",
+        "msg.nightvein.staked": "Wood through the chest. You can't heal, mist or fly!",
+        "msg.nightvein.thrall": "Its will is yours now",
+        "msg.nightvein.thrall.free": "Your thrall's eyes clear",
+        "msg.nightvein.cloak.on": "You draw the dark around you",
+        "msg.nightvein.cloak.off": "You step out of the shadows",
+        "msg.nightvein.hypnosis.hunter": "Hawthorn on its collar. Your eyes slide right off",
+        "msg.nightvein.lance.miss": "Your blood splashes on the stone",
+        "msg.nightvein.dusk": "You wake to the dark. It's dusk.",
+        "commands.nightvein.hunt": "Sent %s hunters after %s",
+        "commands.nightvein.hunt.failed": "Couldn't find anywhere for the hunters to stand",
         "death.attack.nightvein.bite": "%1$s was drained dry",
         "death.attack.nightvein.bite.player": "%1$s was drained dry by %2$s",
         "death.attack.nightvein.thirst": "%1$s died of thirst. The other kind",
@@ -669,8 +924,11 @@ def lang():
         "msg.nightvein.upgrade.no_points": "Drink more blood to earn a point",
         "commands.nightvein.done": "Done (%s players)",
         "commands.nightvein.no_skill": "No such skill",
-        "commands.nightvein.status": "%s: %s, %s blood, %s points, skills %s",
+        "commands.nightvein.status": "%s: %s, %s blood, %s points, infamy %s, skills %s",
     }
+    for adv, (title, desc) in ADVANCEMENT_TEXT.items():
+        L[f"advancements.{NS}.{adv}.title"] = title
+        L[f"advancements.{NS}.{adv}.description"] = desc
     for skill, (title, key, levels) in SKILL_TEXT.items():
         L[f"skill.{NS}.{skill}"] = title
         L[f"skill.{NS}.{skill}.key"] = key
@@ -696,14 +954,27 @@ def shapeless(name, ingredients, count=1, result=None):
     }, DATA, "recipe", name + ".json")
 
 
+def shaped(name, pattern, key, count=1, category="misc"):
+    write_json({
+        "type": "minecraft:crafting_shaped",
+        "category": category,
+        "pattern": pattern,
+        "key": {k: ({"tag": v[1:]} if v.startswith("#") else {"item": item(v)}) for k, v in key.items()},
+        "result": {"id": item(name), "count": count},
+    }, DATA, "recipe", name + ".json")
+
+
 def recipes():
     shapeless("hawthorn_tincture", ["minecraft:glass_bottle", "minecraft:sweet_berries", "minecraft:golden_carrot", "minecraft:sugar"])
     shapeless("sunlit_tincture", ["hawthorn_tincture", "minecraft:sunflower", "minecraft:golden_apple", "minecraft:glowstone_dust"])
+    shaped("wooden_stake", ["  F", " S ", "S  "], {"F": "minecraft:flint", "S": "minecraft:stick"}, category="equipment")
+    shaped("coffin", ["PPP", "WNW", "PPP"], {"P": "minecraft:dark_oak_planks", "W": "minecraft:red_wool", "N": "minecraft:iron_nugget"})
 
 
 def damage_types():
     write_json({"message_id": "nightvein.bite", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, DATA, "damage_type", "bite.json")
     write_json({"message_id": "nightvein.thirst", "exhaustion": 0.0, "scaling": "never"}, DATA, "damage_type", "thirst.json")
+    write_json({"message_id": "nightvein.blood_lance", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, DATA, "damage_type", "blood_lance.json")
     write_json({"values": [f"{NS}:thirst"]}, MC_DATA, "tags", "damage_type", "bypasses_armor.json")
     write_json({"values": [f"{NS}:thirst"]}, MC_DATA, "tags", "damage_type", "no_knockback.json")
 
@@ -731,6 +1002,90 @@ def loot_and_spawns():
     }, DATA, "neoforge", "biome_modifier", "nightwalker_spawns.json")
 
 
+def chance(p, looting=0.05):
+    return {"condition": "minecraft:random_chance_with_enchanted_bonus", "unenchanted_chance": p,
+            "enchanted_chance": {"type": "minecraft:linear", "base": p + looting, "per_level_above_first": looting},
+            "enchantment": "minecraft:looting"}
+
+
+def new_loot():
+    def counted(name, lo, hi):
+        return {"type": "minecraft:item", "name": name,
+                "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]}
+    write_json({
+        "type": "minecraft:entity",
+        "pools": [
+            {"rolls": 1, "entries": [counted("minecraft:arrow", 0, 3)]},
+            {"rolls": 1, "entries": [counted("minecraft:emerald", 0, 1)]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:wooden_stake"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}, chance(0.25)]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:hawthorn_tincture"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}, chance(0.1)]},
+        ],
+    }, DATA, "loot_table", "entities", "vampire_hunter.json")
+    write_json({
+        "type": "minecraft:block",
+        "pools": [{
+            "rolls": 1, "bonus_rolls": 0,
+            "entries": [{"type": "minecraft:item", "name": f"{NS}:coffin",
+                         "conditions": [{"condition": "minecraft:block_state_property", "block": f"{NS}:coffin", "properties": {"part": "head"}}]}],
+            "conditions": [{"condition": "minecraft:survives_explosion"}],
+        }],
+    }, DATA, "loot_table", "blocks", "coffin.json")
+    write_json({"values": [f"{NS}:coffin"]}, MC_DATA, "tags", "block", "mineable", "axe.json")
+
+
+# name: (icon, parent, frame, title, description)
+ADVANCEMENTS = {
+    "root": ("blood_bottle", None, "task"),
+    "hawthorn": ("hawthorn_tincture", "root", "task"),
+    "turned": ("nightwalker_spawn_egg", "root", "task"),
+    "first_skill": ("minecraft:redstone", "turned", "task"),
+    "bat_form": ("minecraft:phantom_membrane", "first_skill", "task"),
+    "dominate": ("minecraft:lead", "first_skill", "task"),
+    "elder": ("minecraft:nether_star", "first_skill", "challenge"),
+    "coffin": ("coffin", "turned", "task"),
+    "hunted": ("minecraft:crossbow", "turned", "task"),
+    "hunter_slain": ("wooden_stake", "hunted", "goal"),
+    "cured": ("sunlit_tincture", "turned", "goal"),
+}
+ADVANCEMENT_TEXT = {
+    "root": ("Nightvein", "Get bitten on the neck"),
+    "hawthorn": ("Not Tonight", "Stop the turning with a Hawthorn Tincture"),
+    "turned": ("Forever Night", "Finish turning into a vampire"),
+    "first_skill": ("Acquired Taste", "Drink enough blood to learn a vampire skill"),
+    "bat_form": ("Wings of the Night", "Take Bat Form"),
+    "dominate": ("Thrall", "Take a mob's will with Dominate"),
+    "elder": ("Elder", "Master every vampire skill"),
+    "coffin": ("Dead to the World", "Sleep through the day in a coffin"),
+    "hunted": ("The Hunt", "Earn enough infamy that hunters come for you"),
+    "hunter_slain": ("Hunter Hunted", "Kill a Vampire Hunter"),
+    "cured": ("Warm Again", "Cure your vampirism with a Sunlit Tincture in full sun"),
+}
+
+
+def advancements():
+    for name, (icon_id, parent, frame) in ADVANCEMENTS.items():
+        adv = {
+            "display": {
+                "icon": {"id": item(icon_id)},
+                "title": {"translate": f"advancements.{NS}.{name}.title"},
+                "description": {"translate": f"advancements.{NS}.{name}.description"},
+                "frame": frame,
+                "show_toast": True,
+                "announce_to_chat": parent is not None,
+                "hidden": False,
+            },
+            # Awarded from code (see Awards.java): none of these has a vanilla trigger.
+            "criteria": {"done": {"trigger": "minecraft:impossible"}},
+        }
+        if parent is None:
+            adv["display"]["background"] = "minecraft:textures/block/nether_wart_block.png"
+        else:
+            adv["parent"] = f"{NS}:{parent}"
+        write_json(adv, DATA, "advancement", name + ".json")
+
+
 def structure(name, size):
     """An empty GameTest template of the given size (gzipped NBT, written by hand: nothing in it but its bounds)."""
     import gzip
@@ -751,20 +1106,25 @@ def structure(name, size):
 def main():
     structure("arena", (9, 5, 9))
     for i, name in enumerate(ITEMS):
-        write_png(icon(name, 10 + i), ASSETS, "textures", "item", name + ".png")
+        write_png(icon(name, NEW_ITEM_SEED.get(name, 10 + i)), ASSETS, "textures", "item", name + ".png")
     for i, name in enumerate(SKILLS):
-        write_png(icon(name, 40 + i), ASSETS, "textures", "gui", "skills", name + ".png")
+        write_png(icon(name, NEW_SKILL_SEED.get(name, 40 + i)), ASSETS, "textures", "gui", "skills", name + ".png")
     for fill in ("full", "half", "empty"):
         write_png(drop(fill), ASSETS, "textures", "gui", "sprites", "hud", f"blood_{fill}.png")
     nightwalker()
+    hunter()
+    coffin_textures()
     logo()
     sounds()
+    new_sounds()
     sounds_json()
     models()
     lang()
     recipes()
     damage_types()
     loot_and_spawns()
+    new_loot()
+    advancements()
 
 
 if __name__ == "__main__":

@@ -13,8 +13,10 @@ public final class Keys {
     public static final KeyMapping BAT = key("bat_form", GLFW.GLFW_KEY_B);
     public static final KeyMapping BLOOD_SENSE = key("blood_sense", GLFW.GLFW_KEY_C);
     public static final KeyMapping NIGHT_VISION = key("night_vision", GLFW.GLFW_KEY_N);
+    public static final KeyMapping LANCE = key("blood_lance", GLFW.GLFW_KEY_Z);
+    public static final KeyMapping CLOAK = key("shadow_cloak", GLFW.GLFW_KEY_H);
     public static final KeyMapping SKILLS = key("skills", GLFW.GLFW_KEY_K);
-    public static final KeyMapping[] ALL = {BITE, DASH, MIST, HYPNOSIS, BAT, BLOOD_SENSE, NIGHT_VISION, SKILLS};
+    public static final KeyMapping[] ALL = {BITE, DASH, MIST, HYPNOSIS, BAT, BLOOD_SENSE, NIGHT_VISION, LANCE, CLOAK, SKILLS};
 
     private static KeyMapping key(String name, int key) {
         return new KeyMapping("key.nightvein." + name, InputConstants.Type.KEYSYM, key, CATEGORY);

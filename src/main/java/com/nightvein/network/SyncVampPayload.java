@@ -6,7 +6,6 @@ import com.nightvein.vamp.Vampires;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,8 +29,12 @@ public record SyncVampPayload(int entityId, CompoundTag data, int dashCooldown, 
 
     public static SyncVampPayload of(Player player) {
         VampData d = Vampires.get(player);
-        Tag tag = VampData.CODEC.encodeStart(NbtOps.INSTANCE, d).getOrThrow();
-        return new SyncVampPayload(player.getId(), (CompoundTag) tag, d.dashCooldown, d.mistCooldown, d.hypnosisCooldown, d.rushing ? -1 : d.crash);
+        CompoundTag tag = (CompoundTag) VampData.CODEC.encodeStart(NbtOps.INSTANCE, d).getOrThrow();
+        // State that isn't saved but the HUD shows rides along in the tag; the codec ignores keys it doesn't know.
+        tag.putInt("sync_staked", d.staked);
+        tag.putBoolean("sync_hidden", d.hidden);
+        tag.putInt("sync_thralls", d.thralls);
+        return new SyncVampPayload(player.getId(), tag, d.dashCooldown, d.mistCooldown, d.hypnosisCooldown, d.rushing ? -1 : d.crash);
     }
 
     public VampData decode() {
@@ -41,6 +44,9 @@ public record SyncVampPayload(int entityId, CompoundTag data, int dashCooldown, 
         d.hypnosisCooldown = hypnosisCooldown;
         d.rushing = rush < 0;
         d.crash = Math.max(0, rush);
+        d.staked = data.getInt("sync_staked");
+        d.hidden = data.getBoolean("sync_hidden");
+        d.thralls = data.getInt("sync_thralls");
         return d;
     }
 

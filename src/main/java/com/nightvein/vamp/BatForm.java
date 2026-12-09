@@ -21,12 +21,13 @@ public final class BatForm {
     public static boolean enter(ServerPlayer player) {
         VampData d = Vampires.get(player);
         int lv = Vampires.level(player, Skill.BAT_FORM);
-        if (lv == 0 || d.bat() || d.blood() < 1) return false;
+        if (lv == 0 || d.bat() || d.blood() < 1 || d.staked > 0) return false;
         d.setBat(true);
         apply(player, lv);
         poof(player);
         Vampires.refresh(player);
         Vampires.sync(player);
+        Awards.award(player, Awards.BAT_FORM);
         return true;
     }
 

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "nightvein:wooden_stake"
+    },
+    "title": {
+      "translate": "advancements.nightvein.hunter_slain.title"
+    },
+    "description": {
+      "translate": "advancements.nightvein.hunter_slain.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "nightvein:hunted"
+}

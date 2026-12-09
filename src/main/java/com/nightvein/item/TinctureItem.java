@@ -1,5 +1,6 @@
 package com.nightvein.item;
 
+import com.nightvein.vamp.Awards;
 import com.nightvein.vamp.Stage;
 import com.nightvein.vamp.VampData;
 import com.nightvein.vamp.Vampires;
@@ -44,6 +45,7 @@ public class TinctureItem extends DrinkItem {
         Stage stage = d.stage();
         if (stage == Stage.TURNING) {
             Vampires.cure(player);
+            Awards.award(player, Awards.HAWTHORN);
             return Outcome.CURED_TURNING;
         }
         if (stage == Stage.HUMAN) {
@@ -61,6 +63,7 @@ public class TinctureItem extends DrinkItem {
             return Outcome.NEEDS_SUN;
         }
         Vampires.cure(player);
+        Awards.award(player, Awards.CURED);
         player.setRemainingFireTicks(60);
         return Outcome.CURED_VAMPIRE;
     }

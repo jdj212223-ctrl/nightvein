@@ -2,6 +2,7 @@ package com.nightvein.event;
 
 import com.nightvein.Nightvein;
 import com.nightvein.entity.Nightwalker;
+import com.nightvein.entity.VampireHunter;
 import com.nightvein.registry.ModEntities;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
@@ -18,6 +19,7 @@ public final class ModEvents {
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent e) {
         e.put(ModEntities.NIGHTWALKER.get(), Nightwalker.createAttributes().build());
+        e.put(ModEntities.VAMPIRE_HUNTER.get(), VampireHunter.createAttributes().build());
     }
 
     @SubscribeEvent

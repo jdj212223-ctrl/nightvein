@@ -60,6 +60,7 @@ public final class Vampires {
         d.setTurning(0);
         player.displayClientMessage(Component.translatable("msg.nightvein.bitten").withStyle(ChatFormatting.DARK_RED), false);
         player.level().playSound(null, player.blockPosition(), ModSounds.HEARTBEAT.get(), SoundSource.PLAYERS, 1f, 0.8f);
+        Awards.award(player, Awards.ROOT);
         sync(player);
         return true;
     }
@@ -79,6 +80,7 @@ public final class Vampires {
         player.displayClientMessage(Component.translatable("msg.nightvein.turned").withStyle(ChatFormatting.RED), false);
         player.displayClientMessage(Component.translatable("msg.nightvein.turned.hint").withStyle(ChatFormatting.GRAY), false);
         player.level().playSound(null, player.blockPosition(), ModSounds.TURNED.get(), SoundSource.PLAYERS, 1.2f, 1f);
+        Awards.award(player, Awards.TURNED);
         refresh(player);
         sync(player);
     }
@@ -87,8 +89,10 @@ public final class Vampires {
     public static void cure(ServerPlayer player) {
         VampData d = get(player);
         boolean wasBat = d.bat();
+        if (d.hidden) VampTicker.unhide(player, d);
         d.reset();
         if (wasBat) BatForm.leave(player);
+        Thralls.releaseAll(player);
         player.removeEffect(MobEffects.NIGHT_VISION);
         player.removeEffect(MobEffects.HUNGER);
         player.getFoodData().setFoodLevel(20);
@@ -112,6 +116,8 @@ public final class Vampires {
         else {
             d.setLevel(skill, d.level(skill) + 1);
             r = UpgradeResult.UPGRADED;
+            Awards.award(player, Awards.FIRST_SKILL);
+            if (java.util.Arrays.stream(Skill.values()).allMatch(s -> d.level(s) >= s.maxLevel)) Awards.award(player, Awards.ELDER);
             player.level().playSound(null, player.blockPosition(), ModSounds.TURNED.get(), SoundSource.PLAYERS, 0.4f, 1.6f);
             refresh(player);
             sync(player);
@@ -160,12 +166,34 @@ public final class Vampires {
         return 1;
     }
 
-    /** Standing in daylight: day, nothing overhead, not raining here, not underwater. */
+    /** Standing in daylight: day, nothing overhead, not raining here, not underwater, not shut in a coffin. */
     public static boolean inSunlight(Player player) {
         Level level = player.level();
+        if (com.nightvein.block.Coffins.inCoffin(player)) return false;
         if (!level.isDay() || level.dimensionType().hasFixedTime()) return false;
         BlockPos eyes = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
         return level.canSeeSky(eyes) && !level.isRainingAt(eyes) && !player.isInWaterOrBubble();
+    }
+
+    // ------------------------------------------------------------------ stakes and hawthorn
+
+    /**
+     * Wood through the chest (or a hawthorn bolt): for a while a vampire can't heal, become mist, or fly, and a bat
+     * drops out of the air.
+     */
+    public static void stake(ServerPlayer player, int ticks) {
+        VampData d = get(player);
+        if (!d.isVampire()) return;
+        boolean fresh = d.staked == 0;
+        d.staked = Math.max(d.staked, ticks);
+        d.revealed = Math.max(d.revealed, ticks);
+        if (d.bat()) BatForm.leave(player);
+        if (d.hidden) VampTicker.unhide(player, d);
+        if (fresh) {
+            player.displayClientMessage(Component.translatable("msg.nightvein.staked").withStyle(ChatFormatting.RED), true);
+            player.level().playSound(null, player.blockPosition(), ModSounds.STAKE.get(), SoundSource.PLAYERS, 1f, 1f);
+        }
+        sync(player);
     }
 
     // ------------------------------------------------------------------ sync

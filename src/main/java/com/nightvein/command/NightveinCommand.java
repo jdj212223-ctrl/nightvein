@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.nightvein.vamp.Hunts;
 import com.nightvein.vamp.Skill;
 import com.nightvein.vamp.VampData;
 import com.nightvein.vamp.Vampires;
@@ -60,6 +61,12 @@ public final class NightveinCommand {
                                         Vampires.sync(p);
                                     });
                                 })))))
+                .then(Commands.literal("infamy").then(targets()
+                        .then(Commands.argument("amount", FloatArgumentType.floatArg(0, VampData.MAX_INFAMY)).executes(c -> each(c, p -> {
+                            Vampires.get(p).setInfamy(FloatArgumentType.getFloat(c, "amount"));
+                            Vampires.sync(p);
+                        })))))
+                .then(Commands.literal("hunt").then(targets().executes(NightveinCommand::hunt)))
                 .then(Commands.literal("maxskills").then(targets().executes(c -> each(c, p -> {
                     VampData v = Vampires.get(p);
                     for (Skill s : Skill.values()) v.setLevel(s, s.maxLevel);
@@ -89,10 +96,23 @@ public final class NightveinCommand {
         return players.size();
     }
 
+    /** Sends hunters now, day or night, whatever their infamy (it still spends it and starts the grace period). */
+    private static int hunt(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        int total = 0;
+        for (ServerPlayer p : EntityArgument.getPlayers(c, "targets")) {
+            int n = Hunts.start(p);
+            total += n;
+            if (n == 0) c.getSource().sendFailure(Component.translatable("commands.nightvein.hunt.failed"));
+            else c.getSource().sendSuccess(() -> Component.translatable("commands.nightvein.hunt", n, p.getDisplayName()), true);
+        }
+        return total;
+    }
+
     private static int status(CommandContext<CommandSourceStack> c, ServerPlayer p) {
         VampData d = Vampires.get(p);
         c.getSource().sendSuccess(() -> Component.translatable("commands.nightvein.status", p.getDisplayName(),
-                d.stage().getSerializedName(), String.format(Locale.ROOT, "%.1f", d.blood()), d.points(), d.skills().toString()), false);
+                d.stage().getSerializedName(), String.format(Locale.ROOT, "%.1f", d.blood()), d.points(),
+                String.format(Locale.ROOT, "%.1f", d.infamy()), d.skills().toString()), false);
         return 1;
     }
 }

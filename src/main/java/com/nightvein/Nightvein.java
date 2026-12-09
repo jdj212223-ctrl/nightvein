@@ -1,6 +1,7 @@
 package com.nightvein;
 
 import com.nightvein.registry.ModAttachments;
+import com.nightvein.registry.ModBlocks;
 import com.nightvein.registry.ModCreativeTabs;
 import com.nightvein.registry.ModEntities;
 import com.nightvein.registry.ModItems;
@@ -19,6 +20,7 @@ public class Nightvein {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Nightvein(IEventBus modBus, ModContainer container) {
+        ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

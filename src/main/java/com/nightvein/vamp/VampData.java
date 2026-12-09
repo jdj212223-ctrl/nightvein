@@ -22,8 +22,13 @@ public final class VampData {
             Codec.unboundedMap(Skill.CODEC, Codec.INT).optionalFieldOf("skills", Map.of()).forGetter(d -> d.skills),
             Codec.BOOL.optionalFieldOf("night_vision", false).forGetter(VampData::nightVision),
             Codec.BOOL.optionalFieldOf("blood_sense", false).forGetter(VampData::bloodSense),
-            Codec.BOOL.optionalFieldOf("bat", false).forGetter(VampData::bat)
+            Codec.BOOL.optionalFieldOf("bat", false).forGetter(VampData::bat),
+            Codec.BOOL.optionalFieldOf("cloak", false).forGetter(VampData::cloak),
+            Codec.FLOAT.optionalFieldOf("infamy", 0f).forGetter(VampData::infamy),
+            Codec.INT.optionalFieldOf("hunt_cooldown", 0).forGetter(VampData::huntCooldown)
     ).apply(i, VampData::new));
+
+    public static final float MAX_INFAMY = 100f;
 
     private Stage stage;
     private int turning;
@@ -33,12 +38,24 @@ public final class VampData {
     private boolean nightVision;
     private boolean bloodSense;
     private boolean bat;
+    private boolean cloak;
+    private float infamy;
+    private int huntCooldown;
 
     // Not saved.
     public int biteCooldown;
     public int dashCooldown;
     public int mistCooldown;
     public int hypnosisCooldown;
+    public int lanceCooldown;
+    /** Ticks left of a stake through the chest: no healing, no mist, no wings. */
+    public int staked;
+    /** Ticks left of being visible after biting or striking from the shadows. */
+    public int revealed;
+    /** Shadow Cloak is on and it's dark enough: you're unseen right now. */
+    public boolean hidden;
+    /** Thralls this player holds right now (synced for the HUD; the server's truth is {@link Thralls}). */
+    public int thralls;
     /** Ticks left of a dash, during which anything you run into gets tackled. */
     public int dashTicks;
     /** Ticks left of a Bloodrush crash (ran the chrome dry). */
@@ -46,11 +63,11 @@ public final class VampData {
     public boolean rushing;
 
     public VampData() {
-        this(Stage.HUMAN, 0, 0f, 0f, Map.of(), false, false, false);
+        this(Stage.HUMAN, 0, 0f, 0f, Map.of(), false, false, false, false, 0f, 0);
     }
 
     public VampData(Stage stage, int turning, float blood, float drunk, Map<Skill, Integer> skills,
-                    boolean nightVision, boolean bloodSense, boolean bat) {
+                    boolean nightVision, boolean bloodSense, boolean bat, boolean cloak, float infamy, int huntCooldown) {
         this.stage = stage;
         this.turning = turning;
         this.blood = blood;
@@ -61,6 +78,9 @@ public final class VampData {
         this.nightVision = nightVision;
         this.bloodSense = bloodSense;
         this.bat = bat;
+        this.cloak = cloak;
+        this.infamy = Mth.clamp(infamy, 0f, MAX_INFAMY);
+        this.huntCooldown = Math.max(0, huntCooldown);
     }
 
     public Stage stage() {
@@ -105,6 +125,37 @@ public final class VampData {
 
     public boolean bat() {
         return bat;
+    }
+
+    public boolean cloak() {
+        return cloak;
+    }
+
+    /** How much the living have noticed you. Enough of it and they send hunters. */
+    public float infamy() {
+        return infamy;
+    }
+
+    /** Ticks before hunters can be sent again. */
+    public int huntCooldown() {
+        return huntCooldown;
+    }
+
+    public void setCloak(boolean on) {
+        cloak = on;
+        if (!on) hidden = false;
+    }
+
+    public void setInfamy(float infamy) {
+        this.infamy = Mth.clamp(infamy, 0f, MAX_INFAMY);
+    }
+
+    public void addInfamy(float amount) {
+        setInfamy(infamy + amount);
+    }
+
+    public void setHuntCooldown(int ticks) {
+        huntCooldown = Math.max(0, ticks);
     }
 
     public void setStage(Stage stage) {
@@ -168,8 +219,10 @@ public final class VampData {
         blood = 0;
         drunk = 0;
         skills.clear();
-        nightVision = bloodSense = bat = false;
-        dashTicks = crash = 0;
+        nightVision = bloodSense = bat = cloak = hidden = false;
+        infamy = 0;
+        huntCooldown = 0;
+        dashTicks = crash = staked = revealed = thralls = 0;
         rushing = false;
     }
 
@@ -220,6 +273,6 @@ public final class VampData {
     }
 
     public VampData copy() {
-        return new VampData(stage, turning, blood, drunk, skills, nightVision, bloodSense, bat);
+        return new VampData(stage, turning, blood, drunk, skills, nightVision, bloodSense, bat, cloak, infamy, huntCooldown);
     }
 }

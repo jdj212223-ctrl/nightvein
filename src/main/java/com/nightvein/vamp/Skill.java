@@ -17,12 +17,15 @@ public enum Skill implements StringRepresentable {
 
     NIGHT_VISION(1, 1, 0, null),
     BAT_FORM(2, 1, 1, NIGHT_VISION),
+    SHADOW_CLOAK(2, 1, 2, BAT_FORM),
 
     FANGS(3, 2, 0, null),
     REGEN(3, 2, 1, FANGS),
+    BLOOD_LANCE(2, 2, 2, REGEN),
 
     BLOOD_SENSE(2, 3, 0, null),
     HYPNOSIS(2, 3, 1, BLOOD_SENSE),
+    DOMINATE(2, 3, 2, HYPNOSIS),
 
     SUN_WARD(3, 4, 0, null);
 

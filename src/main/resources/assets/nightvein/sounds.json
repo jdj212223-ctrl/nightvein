@@ -82,5 +82,41 @@
     "sounds": [
       "nightvein:nightwalker_death"
     ]
+  },
+  "hunt_horn": {
+    "subtitle": "subtitles.nightvein.hunt_horn",
+    "sounds": [
+      "nightvein:hunt_horn"
+    ]
+  },
+  "blood_lance": {
+    "subtitle": "subtitles.nightvein.blood_lance",
+    "sounds": [
+      "nightvein:blood_lance"
+    ]
+  },
+  "stake": {
+    "subtitle": "subtitles.nightvein.stake",
+    "sounds": [
+      "nightvein:stake"
+    ]
+  },
+  "coffin": {
+    "subtitle": "subtitles.nightvein.coffin",
+    "sounds": [
+      "nightvein:coffin"
+    ]
+  },
+  "dominate": {
+    "subtitle": "subtitles.nightvein.dominate",
+    "sounds": [
+      "nightvein:dominate"
+    ]
+  },
+  "cloak": {
+    "subtitle": "subtitles.nightvein.cloak",
+    "sounds": [
+      "nightvein:cloak"
+    ]
   }
 }

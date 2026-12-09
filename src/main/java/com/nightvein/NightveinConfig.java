@@ -7,6 +7,8 @@ public final class NightveinConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue TURNING_SECONDS;
     public static final ModConfigSpec.BooleanValue SUN_BURNS;
+    public static final ModConfigSpec.BooleanValue HUNTERS;
+    public static final ModConfigSpec.IntValue INFAMY_FOR_HUNT;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -14,6 +16,10 @@ public final class NightveinConfig {
                 .defineInRange("turningSeconds", 180, 10, 60 * 60);
         SUN_BURNS = b.comment("Whether daylight sets young vampires on fire. Off: the sun only weakens them.")
                 .define("sunBurns", true);
+        HUNTERS = b.comment("Whether Vampire Hunters come after vampires who have drawn too much attention.")
+                .define("hunters", true);
+        INFAMY_FOR_HUNT = b.comment("Infamy a vampire needs before hunters come for them at night. Biting villagers and players earns the most.")
+                .defineInRange("infamyForHunt", 12, 1, 100);
         SPEC = b.build();
     }
 
@@ -26,5 +32,13 @@ public final class NightveinConfig {
 
     public static boolean sunBurns() {
         return !SPEC.isLoaded() || SUN_BURNS.get();
+    }
+
+    public static boolean hunters() {
+        return !SPEC.isLoaded() || HUNTERS.get();
+    }
+
+    public static int infamyForHunt() {
+        return SPEC.isLoaded() ? INFAMY_FOR_HUNT.get() : 12;
     }
 }

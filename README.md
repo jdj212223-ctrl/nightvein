@@ -30,10 +30,36 @@ without either; with them, it plugs in (see below).
 |---|---|---|---|---|
 | Speed (3) | Night Eyes (1), N | Fangs (3): bite damage + life steal | Blood Sense (2), C: see heartbeats through walls | Sun Ward (3) |
 | Dash (2), R | Bat Form (2), B: fly | Regeneration (3) | Hypnosis (2), X | |
-| Mist Step (2), G: lv2 goes through walls | | | | |
+| Mist Step (2), G: lv2 goes through walls | **Shadow Cloak (2), H**: unseen in the dark | **Blood Lance (2), Z**: throw your blood 24 blocks | **Dominate (2)**: hypnotised mobs become thralls | |
 
 Each skill needs a level of the one above it. `/nightvein` (ops) has `infect`, `turn`, `cure`, `blood`, `points`,
-`skill`, `maxskills`, `status`.
+`skill`, `maxskills`, `infamy`, `hunt`, `status`.
+
+- **Shadow Cloak**: toggle it on and you're invisible whenever it's dark enough (lv2: even in dim light), and nothing can
+  pick you out from more than 8 blocks off (lv2: 4, and things already chasing you lose you). Biting or hitting
+  something shows you for 3 seconds. Costs a little blood while it's hiding you.
+- **Blood Lance**: 2 blood for a 6-damage hit at 24 blocks (lv2: 10 damage, and some of it heals you).
+- **Dominate**: with it, Hypnosis no longer freezes a mob. It takes the mob instead: for 30 seconds (lv2: 60, up to three
+  at once) it follows you, won't touch you, and goes for whatever you hit or whatever hits you.
+
+## The Hunt (0.2.0)
+
+- Every bite earns **infamy**: a lot for villagers and players, a little for anything else. It wears off slowly, and
+  the skill screen (K) shows how much you have.
+- With enough of it (12 by default, `infamyForHunt`), some night a horn sounds and **Vampire Hunters** come over the
+  horizon for you: 1 to 4 of them, more the worse your name is. A hunt spends most of your infamy and you get a day's
+  grace before the next. Hunters left without a target at dawn melt away. `hunters = false` in the server config turns
+  them off.
+- Hunters carry crossbows with **hawthorn-tipped bolts** (more damage to vampires, and a hit leaves you briefly unable to
+  heal, mist or fly), go after vampire players and Nightwalkers and ignore everyone else, and can't be hypnotised. They have blood.
+  They sometimes drop a **Wooden Stake** or a Hawthorn Tincture.
+- **Wooden Stake** (flint over two sticks, diagonally): a poor sword, but triple damage against vampires, and a staked
+  vampire can't heal, mist or fly (and drops out of bat form) for 5 seconds.
+- **Coffin** (dark oak planks, red wool, an iron nugget): two blocks long, like a bed. Only vampires can lie in it, and
+  only by day; it sets your respawn point, the sun can't reach you in it, and sleeping through the day wakes everyone
+  at dusk. Humans are told they aren't dead yet.
+- **Advancements**: a Nightvein tab appears once you've been bitten, from *Forever Night* to *Hunter Hunted* and *Elder*
+  (every skill maxed).
 
 ## With Chromeflesh: Bloodrush
 

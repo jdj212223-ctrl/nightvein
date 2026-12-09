@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 public final class ModDamageTypes {
     public static final ResourceKey<DamageType> BITE = ResourceKey.create(Registries.DAMAGE_TYPE, Nightvein.id("bite"));
     public static final ResourceKey<DamageType> THIRST = ResourceKey.create(Registries.DAMAGE_TYPE, Nightvein.id("thirst"));
+    public static final ResourceKey<DamageType> BLOOD_LANCE = ResourceKey.create(Registries.DAMAGE_TYPE, Nightvein.id("blood_lance"));
 
     private ModDamageTypes() {}
 

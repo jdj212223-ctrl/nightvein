@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -31,6 +32,9 @@ public final class VampTicker {
         if (d.dashCooldown > 0) d.dashCooldown--;
         if (d.mistCooldown > 0) d.mistCooldown--;
         if (d.hypnosisCooldown > 0) d.hypnosisCooldown--;
+        if (d.lanceCooldown > 0) d.lanceCooldown--;
+        if (d.revealed > 0) d.revealed--;
+        if (d.staked > 0 && --d.staked == 0) Vampires.sync(p);
         if (d.dashTicks > 0) d.dashTicks--;
         if (d.crash > 0) d.crash--;
         switch (d.stage()) {
@@ -95,7 +99,57 @@ public final class VampTicker {
             }
         }
 
+        cloak(p, d);
+        Hunts.tick(p, d);
         Tackle.tick(p, d);
+    }
+
+    // ------------------------------------------------------------------ Shadow Cloak
+
+    /** Brightest light (block or sky, after the time of day) the cloak still hides you in. */
+    public static int cloakLight(int level) {
+        return level >= 2 ? 9 : 5;
+    }
+
+    public static boolean cloakHides(int level, int light, boolean revealed) {
+        return level > 0 && !revealed && light <= cloakLight(level);
+    }
+
+    /** Beyond this, anything hunting you loses track of you in the dark (level 2), or can't pick you out to begin with. */
+    public static double cloakLoseRange(int level) {
+        return level >= 2 ? 4 : 8;
+    }
+
+    public static void cloak(ServerPlayer p, VampData d) {
+        int lv = d.level(Skill.SHADOW_CLOAK);
+        boolean hide = d.cloak() && cloakHides(lv, p.level().getMaxLocalRawBrightness(p.blockPosition()), d.revealed > 0 || d.staked > 0)
+                && !Vampires.inSunlight(p);
+        if (!hide) {
+            if (d.hidden) unhide(p, d);
+            return;
+        }
+        if (!d.hidden) {
+            d.hidden = true;
+            p.level().playSound(null, p.blockPosition(), ModSounds.CLOAK.get(), SoundSource.PLAYERS, 0.4f, 0.8f);
+            Vampires.sync(p);
+        }
+        MobEffectInstance inv = p.getEffect(MobEffects.INVISIBILITY);
+        if (inv == null || inv.getDuration() < 15) p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
+        if (p.tickCount % 600 == 0) d.drain(1);
+        if (lv >= 2 && p.tickCount % 10 == 0) {
+            double r = cloakLoseRange(lv);
+            for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> m.getTarget() == p)) {
+                if (m.distanceToSqr(p) > r * r) m.setTarget(null);
+            }
+        }
+    }
+
+    /** Out of the shadows: takes back the invisibility the cloak gave, and nothing longer you got from a potion. */
+    public static void unhide(ServerPlayer p, VampData d) {
+        d.hidden = false;
+        MobEffectInstance inv = p.getEffect(MobEffects.INVISIBILITY);
+        if (inv != null && inv.isAmbient() && inv.getDuration() <= 30) p.removeEffect(MobEffects.INVISIBILITY);
+        Vampires.sync(p);
     }
 
     /** Ticks between catching fire in the sun, or 0 if it doesn't burn you at all. */
@@ -184,7 +238,7 @@ public final class VampTicker {
 
     public static void regen(ServerPlayer p, VampData d) {
         int lv = d.level(Skill.REGEN);
-        if (p.getHealth() >= p.getMaxHealth() || d.blood() < (lv == 0 ? 10 : 2)) return;
+        if (p.getHealth() >= p.getMaxHealth() || d.blood() < (lv == 0 ? 10 : 2) || d.staked > 0) return;
         if (p.tickCount % regenInterval(lv) != 0) return;
         p.heal(1);
         d.drain(0.25f);

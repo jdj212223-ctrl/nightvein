@@ -5,7 +5,14 @@ import com.nightvein.Nightvein;
 import com.nightvein.NightveinConfig;
 import com.nightvein.compat.ChromefleshCompat;
 import com.nightvein.compat.VoidClipCompat;
+import com.nightvein.block.CoffinBlock;
+import com.nightvein.block.Coffins;
 import com.nightvein.entity.Nightwalker;
+import com.nightvein.entity.VampireHunter;
+import com.nightvein.registry.ModBlocks;
+import com.nightvein.vamp.Awards;
+import com.nightvein.vamp.Hunts;
+import com.nightvein.vamp.Thralls;
 import com.nightvein.item.BloodBottleItem;
 import com.nightvein.item.TinctureItem;
 import com.nightvein.registry.ModEntities;
@@ -105,13 +112,14 @@ public class NightveinGameTests {
 
     @GameTest(template = "arena")
     public static void dataSurvivesSaveAndLoad(GameTestHelper helper) {
-        VampData data = new VampData(Stage.VAMPIRE, 0, 12.5f, 40f, Map.of(Skill.SPEED, 2, Skill.FANGS, 1), true, false, true);
+        VampData data = new VampData(Stage.VAMPIRE, 0, 12.5f, 40f, Map.of(Skill.SPEED, 2, Skill.FANGS, 1), true, false, true, true, 17f, 300);
         Tag tag = VampData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
         VampData back = VampData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
         helper.assertTrue(back.stage() == Stage.VAMPIRE, "stage lost");
         helper.assertTrue(back.blood() == 12.5f && back.drunk() == 40f, "blood lost");
         helper.assertTrue(back.level(Skill.SPEED) == 2 && back.level(Skill.FANGS) == 1, "skills lost: " + back.skills());
-        helper.assertTrue(back.nightVision() && back.bat() && !back.bloodSense(), "toggles lost");
+        helper.assertTrue(back.nightVision() && back.bat() && !back.bloodSense() && back.cloak(), "toggles lost");
+        helper.assertTrue(back.infamy() == 17f && back.huntCooldown() == 300, "infamy lost");
         VampData empty = VampData.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow();
         helper.assertTrue(empty.stage() == Stage.HUMAN && empty.skills().isEmpty(), "an empty tag should load as a plain human");
         helper.succeed();
@@ -400,6 +408,183 @@ public class NightveinGameTests {
             helper.assertTrue(n.getTarget() != p, "a nightwalker shouldn't hunt a vampire");
             helper.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------ 0.2.0: The Hunt
+
+    @GameTest(template = "arena")
+    public static void newSkillsSitAtTheBottomOfTheirColumns(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        Vampires.get(p).drink(VampData.bloodForPoints(10));
+        helper.assertTrue(Vampires.upgrade(p, Skill.SHADOW_CLOAK) == Vampires.UpgradeResult.LOCKED, "cloak needs bat form");
+        helper.assertTrue(Vampires.upgrade(p, Skill.BLOOD_LANCE) == Vampires.UpgradeResult.LOCKED, "lance needs regen");
+        helper.assertTrue(Vampires.upgrade(p, Skill.DOMINATE) == Vampires.UpgradeResult.LOCKED, "dominate needs hypnosis");
+        giveSkill(p, Skill.REGEN, 1);
+        helper.assertTrue(Vampires.upgrade(p, Skill.BLOOD_LANCE) == Vampires.UpgradeResult.UPGRADED, "lance after regen");
+        for (Skill s : Skill.values()) {
+            helper.assertTrue(s.requires == null || s.requires.column == s.column && s.requires.row == s.row - 1, s + " should hang under the skill it needs");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void bloodLanceHitsAtRange(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 0.5), 0); // facing south
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 7));
+        zombie.setNoAi(true);
+        helper.assertTrue(Powers.lance(p) == null, "no lance without the skill");
+        giveSkill(p, Skill.BLOOD_LANCE, 1);
+        float blood = Vampires.get(p).blood(), hp = zombie.getHealth();
+        helper.assertTrue(Powers.lance(p) == zombie, "the lance should reach the zombie 6 blocks off");
+        helper.assertTrue(zombie.getHealth() < hp, "and hurt it");
+        helper.assertTrue(Vampires.get(p).blood() == blood - 2, "for two blood");
+        helper.assertTrue(Powers.lance(p) == null && Vampires.get(p).blood() == blood - 2, "the cooldown should stop a second throw, for free");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void shadowCloakHidesOnlyInTheDark(GameTestHelper helper) {
+        helper.assertTrue(VampTicker.cloakHides(1, 3, false), "level 1 hides in the dark");
+        helper.assertFalse(VampTicker.cloakHides(1, 8, false), "level 1 not in torchlight");
+        helper.assertTrue(VampTicker.cloakHides(2, 8, false), "level 2 hides in dim light");
+        helper.assertFalse(VampTicker.cloakHides(2, 3, true), "biting shows you");
+        helper.assertFalse(VampTicker.cloakHides(0, 0, false), "no skill, no cloak");
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        helper.assertFalse(Powers.toggleCloak(p), "can't toggle a skill you don't have");
+        giveSkill(p, Skill.SHADOW_CLOAK, 1);
+        helper.assertTrue(Powers.toggleCloak(p) && Vampires.get(p).cloak(), "toggle on");
+        VampData d = Vampires.get(p);
+        d.hidden = true;
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
+        helper.assertTrue(Powers.toggleCloak(p) && !d.cloak() && !d.hidden, "toggle off");
+        helper.assertFalse(p.hasEffect(MobEffects.INVISIBILITY), "turning it off should take the invisibility back");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void dominateMakesALoyalThrall(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        giveSkill(p, Skill.HYPNOSIS, 1);
+        giveSkill(p, Skill.DOMINATE, 1);
+        Zombie first = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 4));
+        helper.assertTrue(Powers.hypnotize(p, first) == Powers.HypnosisResult.THRALL, "hypnosis with Dominate should take the mob");
+        helper.assertTrue(Thralls.isThrallOf(first, p), "should be a thrall");
+        first.setTarget(p);
+        helper.assertTrue(first.getTarget() != p, "a thrall won't target its master");
+        helper.assertFalse(Stuns.isStunned(first), "a thrall isn't frozen, it's busy");
+        Zombie second = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 4));
+        Vampires.get(p).hypnosisCooldown = 0;
+        Powers.hypnotize(p, second);
+        helper.assertTrue(Thralls.isThrallOf(second, p) && !Thralls.isThrallOf(first, p), "Dominate 1 holds one thrall: the old one goes free");
+        helper.assertTrue(Thralls.count(p) == 1, "count");
+        Thralls.releaseAll(p);
+        helper.assertFalse(Thralls.isThrallOf(second, p), "released");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void stakesHitVampiresHard(GameTestHelper helper) {
+        ServerPlayer hunter = player(helper, new Vec3(1.5, 1, 1.5), 0);
+        hunter.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.WOODEN_STAKE.get()));
+        Nightwalker walker = helper.spawn(ModEntities.NIGHTWALKER.get(), new BlockPos(1, 1, 3));
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        walker.hurt(hunter.damageSources().playerAttack(hunter), 3);
+        zombie.hurt(hunter.damageSources().playerAttack(hunter), 3);
+        float walkerLost = walker.getMaxHealth() - walker.getHealth(), zombieLost = zombie.getMaxHealth() - zombie.getHealth();
+        helper.assertTrue(zombieLost > 0 && walkerLost > zombieLost * 2.5f, "a stake should do triple to a vampire: " + walkerLost + " vs " + zombieLost);
+
+        ServerPlayer vamp = vampire(helper, new Vec3(3.5, 1, 1.5), 0);
+        giveSkill(vamp, Skill.MIST_STEP, 1);
+        giveSkill(vamp, Skill.BAT_FORM, 1);
+        Vampires.stake(vamp, 100);
+        helper.assertFalse(Powers.mistStep(vamp), "no mist while staked");
+        helper.assertFalse(BatForm.enter(vamp), "no wings while staked");
+        vamp.setHealth(10);
+        giveSkill(vamp, Skill.REGEN, 3);
+        vamp.tickCount = 300;
+        VampTicker.regen(vamp, Vampires.get(vamp));
+        helper.assertTrue(vamp.getHealth() == 10, "no healing while staked");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void huntersHuntVampiresAndShrugOffHypnosis(GameTestHelper helper) {
+        ServerPlayer vamp = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        ServerPlayer human = player(helper, new Vec3(3.5, 1, 1.5), 0);
+        VampireHunter hunter = helper.spawn(ModEntities.VAMPIRE_HUNTER.get(), new BlockPos(2, 1, 6));
+        giveSkill(vamp, Skill.HYPNOSIS, 2);
+        helper.assertTrue(Powers.hypnotize(vamp, hunter) == Powers.HypnosisResult.IMMUNE, "hawthorn keeps hunters' minds their own");
+        helper.assertTrue(Vampires.bloodIn(hunter) > 0, "hunters have blood");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hunter.getTarget() != null, "the hunter should pick a target");
+            helper.assertTrue(hunter.getTarget() != human, "hunters leave humans alone");
+            helper.assertTrue(Vampires.isVampire(hunter.getTarget()), "hunters go after vampires, got " + hunter.getTarget());
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void infamyBringsAHunt(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        VampData d = Vampires.get(p);
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(1, 1, 3));
+        Powers.bite(p, cow, cow.position().add(0, 0.5, 0));
+        float cowInfamy = d.infamy();
+        ServerPlayer victim = player(helper, new Vec3(1.5, 1, 2.5), 0);
+        d.biteCooldown = 0;
+        Powers.bite(p, victim, victim.position().add(0, 1, 0));
+        helper.assertTrue(d.infamy() - cowInfamy > cowInfamy * 4, "biting a person should get you noticed far more than a cow");
+        d.setInfamy(30);
+        helper.assertTrue(Hunts.huntersFor(30) == 3, "more infamy, more hunters");
+        int sent = Hunts.start(p);
+        helper.assertTrue(sent > 0, "hunters should find somewhere to stand");
+        helper.assertTrue(d.infamy() == 30 - Hunts.INFAMY_SPENT && d.huntCooldown() > 0, "a hunt spends infamy and gives a day's grace");
+        helper.assertFalse(Hunts.ready(p, d), "not again so soon");
+        helper.assertTrue(Awards.has(p, Awards.HUNTED), "the hunt advancement");
+        var hunters = helper.getLevel().getEntitiesOfClass(VampireHunter.class, p.getBoundingBox().inflate(40), h -> h.getTarget() == p);
+        helper.assertTrue(hunters.size() == sent && hunters.stream().allMatch(VampireHunter::fromHunt), "the hunters should be after you, got " + hunters.size());
+        hunters.forEach(Entity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void coffinsAreForVampiresByDay(GameTestHelper helper) {
+        helper.assertTrue(Coffins.duskAfter(1000) == 13000, "morning sleeps till dusk");
+        helper.assertTrue(Coffins.duskAfter(24000 * 3 + 500) == 24000 * 3 + 13000, "on whatever day it is");
+        helper.assertTrue(Coffins.duskAfter(14000) == 24000 + 13000, "after dusk, the next one");
+        BlockPos foot = new BlockPos(1, 1, 1), head = new BlockPos(1, 1, 2);
+        CoffinBlock block = ModBlocks.COFFIN.get();
+        var base = block.defaultBlockState().setValue(CoffinBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        helper.setBlock(foot, base.setValue(CoffinBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        helper.setBlock(head, base.setValue(CoffinBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        BlockPos at = helper.absolutePos(head);
+        helper.assertTrue(helper.getLevel().getBlockState(at).isBed(helper.getLevel(), at, null), "a coffin is a bed to the game");
+        if (!Coffins.isDaytime(helper.getLevel())) {
+            helper.succeed(); // The sleeping half only means something by day.
+            return;
+        }
+        ServerPlayer human = player(helper, new Vec3(2.5, 1, 2.5), 0);
+        helper.assertTrue(human.startSleepInBed(at).left().isPresent(), "humans can't lie down in one");
+        ServerPlayer vamp = vampire(helper, new Vec3(2.5, 1, 1.5), 0);
+        var r = vamp.startSleepInBed(at);
+        helper.assertTrue(r.right().isPresent(), "a vampire sleeps in a coffin by day, got " + r.left().orElse(null));
+        helper.assertTrue(Coffins.inCoffin(vamp), "should be in the coffin");
+        helper.assertFalse(Vampires.inSunlight(vamp), "the sun can't reach you in a coffin");
+        vamp.stopSleeping();
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void advancementsLoadAndAreAwarded(GameTestHelper helper) {
+        for (String name : Awards.ALL) {
+            helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Nightvein.id(name)) != null, "missing advancement " + name);
+        }
+        ServerPlayer p = player(helper);
+        helper.assertFalse(Awards.has(p, Awards.TURNED), "not yet");
+        Vampires.infect(p);
+        helper.assertTrue(Awards.has(p, Awards.ROOT), "bitten");
+        Vampires.completeTurning(p);
+        helper.assertTrue(Awards.has(p, Awards.TURNED), "turned");
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ Chromeflesh

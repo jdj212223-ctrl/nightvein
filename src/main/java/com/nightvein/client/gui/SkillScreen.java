@@ -1,6 +1,7 @@
 package com.nightvein.client.gui;
 
 import com.nightvein.Nightvein;
+import com.nightvein.NightveinConfig;
 import com.nightvein.network.ActionPayload;
 import com.nightvein.vamp.Skill;
 import com.nightvein.vamp.VampData;
@@ -61,6 +62,9 @@ public class SkillScreen extends Screen {
         }
         g.drawCenteredString(font, Component.translatable("screen.nightvein.points", d.points(),
                 String.format(Locale.ROOT, "%.1f", d.toNextPoint())), width / 2, top() - 30, 0xE0C0C0);
+        boolean hunted = d.infamy() >= NightveinConfig.infamyForHunt();
+        g.drawCenteredString(font, Component.translatable(hunted ? "screen.nightvein.infamy.hunted" : "screen.nightvein.infamy",
+                String.format(Locale.ROOT, "%.0f", d.infamy())), width / 2, nodeY(Skill.MIST_STEP) + NODE + 14, hunted ? 0xE0A040 : 0x8A7070);
         for (int c = 0; c < COLUMNS.length; c++) {
             g.drawCenteredString(font, Component.translatable("screen.nightvein.column." + COLUMNS[c]),
                     left() + c * GAP_X + NODE / 2, top() - 14, 0x9A6A6A);

@@ -2,6 +2,7 @@ package com.nightvein.vamp;
 
 import com.nightvein.compat.ChromefleshCompat;
 import com.nightvein.compat.VoidClipCompat;
+import com.nightvein.entity.VampireHunter;
 import com.nightvein.network.ActionPayload;
 import com.nightvein.registry.ModDamageTypes;
 import com.nightvein.registry.ModSounds;
@@ -18,6 +19,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -35,6 +37,7 @@ import javax.annotation.Nullable;
 public final class Powers {
     public static final double BITE_RANGE = 3.5;
     public static final double HYPNOSIS_RANGE = 16;
+    public static final double LANCE_RANGE = 24;
     public static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55f, 0.02f, 0.06f), 1f);
 
     private Powers() {}
@@ -67,6 +70,8 @@ public final class Powers {
             }
             case ActionPayload.BLOOD_SENSE -> toggleSense(player);
             case ActionPayload.NIGHT_VISION -> toggleNightVision(player);
+            case ActionPayload.LANCE -> lance(player);
+            case ActionPayload.CLOAK -> toggleCloak(player);
             default -> {}
         }
     }
@@ -102,6 +107,7 @@ public final class Powers {
         VampData d = Vampires.get(player);
         if (d.biteCooldown > 0) return BiteResult.COOLDOWN;
         d.biteCooldown = 16;
+        d.revealed = REVEAL_TICKS;
         int fangs = d.level(Skill.FANGS);
         boolean neck = isNeckBite(player, victim, hitAt);
         float damage = biteDamage(fangs) * (neck ? 1.5f : 1f);
@@ -116,6 +122,7 @@ public final class Powers {
             return BiteResult.NO_BLOOD;
         }
         d.drink(blood);
+        d.addInfamy(Hunts.infamyFor(victim));
         if (fangs > 0) player.heal(damage * 0.25f * fangs);
         if (victim instanceof ServerPlayer vp) vp.getFoodData().setFoodLevel(Math.max(0, vp.getFoodData().getFoodLevel() - 2));
         Vampires.sync(player);
@@ -188,6 +195,10 @@ public final class Powers {
         VampData d = Vampires.get(player);
         int lv = d.level(Skill.MIST_STEP);
         if (lv == 0 || d.mistCooldown > 0 || d.blood() < 2 || d.bat()) return false;
+        if (d.staked > 0) {
+            say(player, Component.translatable("msg.nightvein.staked"), ChatFormatting.RED);
+            return false;
+        }
         Vec3 to = mistTarget(player, lv);
         if (to == null) {
             say(player, Component.translatable("msg.nightvein.mist_blocked"), ChatFormatting.GRAY);
@@ -211,7 +222,7 @@ public final class Powers {
 
     // ------------------------------------------------------------------ hypnosis
 
-    public enum HypnosisResult { NO_SKILL, COOLDOWN, NO_BLOOD, IMMUNE, MOB, PLAYER }
+    public enum HypnosisResult { NO_SKILL, COOLDOWN, NO_BLOOD, IMMUNE, MOB, PLAYER, THRALL }
 
     public static int hypnosisTicks(int level) {
         return level >= 2 ? 200 : 100;
@@ -220,7 +231,7 @@ public final class Powers {
     /** Bosses have too much will; things from the Backrooms have nothing behind their eyes to reach. */
     public static boolean immuneToHypnosis(LivingEntity e) {
         return e instanceof WitherBoss || e instanceof EnderDragon || e instanceof Warden || VoidClipCompat.isBackroomsEntity(e)
-                || Vampires.isVampire(e);
+                || Vampires.isVampire(e) || e instanceof VampireHunter;
     }
 
     public static HypnosisResult hypnotize(ServerPlayer player, LivingEntity target) {
@@ -237,25 +248,94 @@ public final class Powers {
             victim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, t + 40, 0, false, false));
             victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, t, 0, false, false));
             r = HypnosisResult.PLAYER;
+        } else if (d.level(Skill.DOMINATE) > 0 && target instanceof Mob mob) {
+            Thralls.bind(player, mob, d.level(Skill.DOMINATE));
+            r = HypnosisResult.THRALL;
         } else {
             Stuns.hypnotize(target, hypnosisTicks(lv));
             r = HypnosisResult.MOB;
         }
-        if (r == HypnosisResult.MOB || r == HypnosisResult.PLAYER) {
+        if (r == HypnosisResult.MOB || r == HypnosisResult.PLAYER || r == HypnosisResult.THRALL) {
             d.spend(2);
             d.hypnosisCooldown = lv >= 2 ? 200 : 300;
             player.level().playSound(null, target.blockPosition(), ModSounds.HYPNOTIZE.get(), SoundSource.PLAYERS, 1f, 1f);
             player.serverLevel().sendParticles(ParticleTypes.WITCH, target.getX(), target.getEyeY(), target.getZ(), 14, 0.3, 0.3, 0.3, 0.05);
             Vampires.sync(player);
         } else if (r == HypnosisResult.IMMUNE) {
-            say(player, Component.translatable(VoidClipCompat.isBackroomsEntity(target) ? "msg.nightvein.hypnosis.backrooms" : "msg.nightvein.hypnosis.immune"), ChatFormatting.GRAY);
+            String why = VoidClipCompat.isBackroomsEntity(target) ? "backrooms" : target instanceof VampireHunter ? "hunter" : "immune";
+            say(player, Component.translatable("msg.nightvein.hypnosis." + why), ChatFormatting.GRAY);
         } else if (r == HypnosisResult.COOLDOWN) {
             say(player, Component.translatable("msg.nightvein.cooldown", (d.hypnosisCooldown + 19) / 20), ChatFormatting.RED);
         }
         return r;
     }
 
+    // ------------------------------------------------------------------ blood lance
+
+    /** Ticks the Shadow Cloak stays open after you bite or strike from it. */
+    public static final int REVEAL_TICKS = 60;
+
+    public static float lanceDamage(int level) {
+        return level >= 2 ? 10f : 6f;
+    }
+
+    public static int lanceCooldown(int level) {
+        return level >= 2 ? 25 : 40;
+    }
+
+    /** Throws a lance of blood along your look. Returns what it hit, or null (it still costs). */
+    @Nullable
+    public static LivingEntity lance(ServerPlayer player) {
+        VampData d = Vampires.get(player);
+        int lv = d.level(Skill.BLOOD_LANCE);
+        if (lv == 0 || d.bat()) return null;
+        if (d.lanceCooldown > 0) {
+            say(player, Component.translatable("msg.nightvein.cooldown", (d.lanceCooldown + 19) / 20), ChatFormatting.RED);
+            return null;
+        }
+        if (!d.spend(2)) {
+            say(player, Component.translatable("msg.nightvein.thirst"), ChatFormatting.DARK_RED);
+            return null;
+        }
+        d.lanceCooldown = lanceCooldown(lv);
+        d.revealed = REVEAL_TICKS;
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        Vec3 dir = player.getViewVector(1f);
+        Vec3 end = eye.add(dir.scale(LANCE_RANGE));
+        HitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
+        Aim aim = aim(player, eye.distanceTo(end));
+        Vec3 stop = aim != null ? aim.at : end;
+        for (double t = 0.8; t < eye.distanceTo(stop); t += 0.4) {
+            Vec3 at = eye.add(dir.scale(t));
+            level.sendParticles(BLOOD, at.x, at.y - 0.1, at.z, 1, 0.02, 0.02, 0.02, 0);
+        }
+        level.sendParticles(BLOOD, stop.x, stop.y, stop.z, 14, 0.2, 0.2, 0.2, 0);
+        level.playSound(null, player.blockPosition(), ModSounds.BLOOD_LANCE.get(), SoundSource.PLAYERS, 1f, 0.9f + player.getRandom().nextFloat() * 0.2f);
+        Vampires.sync(player);
+        if (aim == null) return null;
+        LivingEntity target = aim.target;
+        float damage = lanceDamage(lv);
+        if (target.hurt(ModDamageTypes.source(level, ModDamageTypes.BLOOD_LANCE, player), damage)) {
+            target.knockback(0.4, -dir.x, -dir.z);
+            if (lv >= 2) player.heal(damage * 0.3f);
+        }
+        return target;
+    }
+
     // ------------------------------------------------------------------ toggles
+
+    public static boolean toggleCloak(ServerPlayer player) {
+        VampData d = Vampires.get(player);
+        if (d.level(Skill.SHADOW_CLOAK) == 0) return false;
+        d.setCloak(!d.cloak());
+        if (!d.cloak()) VampTicker.unhide(player, d);
+        player.level().playSound(null, player.blockPosition(), ModSounds.CLOAK.get(), SoundSource.PLAYERS, 0.6f, d.cloak() ? 1f : 1.4f);
+        say(player, Component.translatable(d.cloak() ? "msg.nightvein.cloak.on" : "msg.nightvein.cloak.off"), ChatFormatting.DARK_PURPLE);
+        Vampires.sync(player);
+        return true;
+    }
 
     public static boolean toggleSense(ServerPlayer player) {
         VampData d = Vampires.get(player);

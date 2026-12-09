@@ -54,10 +54,19 @@ public final class VampHud {
             if (i * 2 + 1 < units) g.blitSprite(DROP_FULL, x, yy, 9, 9);
             else if (i * 2 + 1 == units) g.blitSprite(DROP_HALF, x, yy, 9, 9);
         }
+        // Status words stack up above the bar, right-aligned.
+        int line = y - 10;
         if (d.rushing || d.crash > 0) {
-            Component label = Component.translatable(d.rushing ? "hud.nightvein.bloodrush" : "hud.nightvein.crash");
-            int colour = d.rushing ? 0xFF2E4A : 0x7A7A7A;
-            g.drawString(mc.font, label, right - mc.font.width(label), y - 10, colour, true);
+            line = label(g, mc, Component.translatable(d.rushing ? "hud.nightvein.bloodrush" : "hud.nightvein.crash"),
+                    d.rushing ? 0xFF2E4A : 0x7A7A7A, right, line);
         }
+        if (d.staked > 0) line = label(g, mc, Component.translatable("hud.nightvein.staked"), 0xC89058, right, line);
+        if (d.hidden) line = label(g, mc, Component.translatable("hud.nightvein.cloaked"), 0x9B6ACF, right, line);
+        if (d.thralls > 0) label(g, mc, Component.translatable("hud.nightvein.thralls", d.thralls), 0xB45CFF, right, line);
+    }
+
+    private static int label(GuiGraphics g, Minecraft mc, Component text, int colour, int right, int y) {
+        g.drawString(mc.font, text, right - mc.font.width(text), y, colour, true);
+        return y - 10;
     }
 }

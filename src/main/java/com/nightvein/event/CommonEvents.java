@@ -2,6 +2,11 @@ package com.nightvein.event;
 
 import com.nightvein.Nightvein;
 import com.nightvein.command.NightveinCommand;
+import com.nightvein.entity.VampireHunter;
+import com.nightvein.item.WoodenStakeItem;
+import com.nightvein.vamp.Awards;
+import com.nightvein.vamp.Powers;
+import com.nightvein.vamp.Thralls;
 import com.nightvein.registry.ModItems;
 import com.nightvein.registry.ModSounds;
 import com.nightvein.vamp.BatForm;
@@ -15,7 +20,13 @@ import com.nightvein.vamp.Vampires;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.damagesource.DamageSource;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,6 +51,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void serverTick(ServerTickEvent.Post e) {
         Stuns.tick();
+        Thralls.tick();
     }
 
     @SubscribeEvent
@@ -49,7 +61,10 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) Tackle.forget(p);
+        if (e.getEntity() instanceof ServerPlayer p) {
+            Tackle.forget(p);
+            Thralls.releaseAll(p);
+        }
     }
 
     @SubscribeEvent
@@ -59,6 +74,8 @@ public final class CommonEvents {
         // Death doesn't cure you. Dying while turning just finishes it.
         if (d.stage() == Stage.TURNING) Vampires.completeTurning(p);
         if (d.bat()) d.setBat(false);
+        d.hidden = false;
+        d.staked = 0;
         if (d.isVampire()) d.setBlood(Math.max(d.blood(), 6));
         restore(p);
     }
@@ -80,10 +97,52 @@ public final class CommonEvents {
         if (e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof Player target) Vampires.syncTo(viewer, target);
     }
 
-    /** Bats can't fight or dig. */
+    /** Bats can't fight or dig. Striking from the Shadow Cloak shows you for a moment. */
     @SubscribeEvent
     public static void attack(AttackEntityEvent e) {
-        if (Vampires.get(e.getEntity()).bat()) e.setCanceled(true);
+        VampData d = Vampires.get(e.getEntity());
+        if (d.bat()) e.setCanceled(true);
+        else if (d.isVampire()) d.revealed = Math.max(d.revealed, Powers.REVEAL_TICKS);
+    }
+
+    /** Stakes, and hunters' hawthorn-tipped bolts, against anything a vampire. */
+    @SubscribeEvent
+    public static void incomingDamage(LivingIncomingDamageEvent e) {
+        LivingEntity victim = e.getEntity();
+        if (victim.level().isClientSide || !Vampires.isVampire(victim)) return;
+        DamageSource src = e.getSource();
+        Entity attacker = src.getEntity();
+        if (attacker instanceof LivingEntity le && src.getDirectEntity() == attacker && le.getMainHandItem().getItem() instanceof WoodenStakeItem) {
+            e.setAmount(e.getAmount() * WoodenStakeItem.VAMPIRE_MULTIPLIER);
+            victim.level().playSound(null, victim.blockPosition(), ModSounds.STAKE.get(), SoundSource.HOSTILE, 1f, 0.9f);
+            if (victim instanceof ServerPlayer vp) Vampires.stake(vp, WoodenStakeItem.STAKED_TICKS);
+        } else if (attacker instanceof VampireHunter && src.getDirectEntity() instanceof Projectile) {
+            e.setAmount(e.getAmount() * 1.5f);
+            if (victim instanceof ServerPlayer vp) Vampires.stake(vp, 40);
+        }
+    }
+
+    /** Thralls don't turn on their master; nothing picks a cloaked vampire out of the dark from far off. */
+    @SubscribeEvent
+    public static void changeTarget(LivingChangeTargetEvent e) {
+        LivingEntity mob = e.getEntity(), target = e.getNewAboutToBeSetTarget();
+        if (target == null) return;
+        if (Thralls.loyalTo(mob, target)) {
+            e.setCanceled(true);
+            return;
+        }
+        if (target instanceof ServerPlayer p) {
+            VampData d = Vampires.get(p);
+            double r = VampTicker.cloakLoseRange(d.level(Skill.SHADOW_CLOAK));
+            if (d.hidden && mob.distanceToSqr(p) > r * r) e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void death(LivingDeathEvent e) {
+        if (e.getEntity() instanceof VampireHunter && e.getSource().getEntity() instanceof ServerPlayer killer) {
+            Awards.award(killer, Awards.HUNTER_SLAIN);
+        }
     }
 
     @SubscribeEvent

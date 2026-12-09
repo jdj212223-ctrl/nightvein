@@ -17,7 +17,10 @@ public final class ModCreativeTabs {
                 out.accept(ModItems.BLOOD_BOTTLE.get());
                 out.accept(ModItems.HAWTHORN_TINCTURE.get());
                 out.accept(ModItems.SUNLIT_TINCTURE.get());
+                out.accept(ModItems.WOODEN_STAKE.get());
+                out.accept(ModItems.COFFIN.get());
                 out.accept(ModItems.NIGHTWALKER_SPAWN_EGG.get());
+                out.accept(ModItems.VAMPIRE_HUNTER_SPAWN_EGG.get());
             })
             .build());
 
