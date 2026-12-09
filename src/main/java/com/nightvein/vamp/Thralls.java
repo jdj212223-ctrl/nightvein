@@ -63,14 +63,17 @@ public final class Thralls {
         return n;
     }
 
+    /** Who this serves: the vampire holding it as a thrall, or the one who sired it. */
     @Nullable
     public static UUID ownerOf(LivingEntity e) {
         Thrall t = THRALLS.get(e.getUUID());
-        return t == null ? null : t.owner;
+        if (t != null) return t.owner;
+        return e instanceof com.nightvein.entity.Nightwalker n ? n.sire() : null;
     }
 
     public static boolean isThrallOf(LivingEntity e, LivingEntity owner) {
-        return owner != null && owner.getUUID().equals(ownerOf(e));
+        Thrall t = THRALLS.get(e.getUUID());
+        return owner != null && t != null && owner.getUUID().equals(t.owner);
     }
 
     /** Would {@code mob} be turning on its own side by targeting {@code target}? */
@@ -148,7 +151,7 @@ public final class Thralls {
 
     /** Whatever the master hit in the last ten seconds, or else whatever hit them. */
     @Nullable
-    private static LivingEntity enemyOf(ServerPlayer owner, Mob mob) {
+    public static LivingEntity enemyOf(ServerPlayer owner, Mob mob) {
         LivingEntity hit = owner.getLastHurtMob();
         if (usable(hit, owner, mob) && owner.tickCount - owner.getLastHurtMobTimestamp() < 200) return hit;
         LivingEntity by = owner.getLastHurtByMob();

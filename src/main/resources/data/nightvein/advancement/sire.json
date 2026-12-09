@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "nightvein:nightwalker_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.nightvein.sire.title"
+    },
+    "description": {
+      "translate": "advancements.nightvein.sire.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "nightvein:first_skill"
+}

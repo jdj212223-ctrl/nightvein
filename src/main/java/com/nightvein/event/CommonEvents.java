@@ -52,6 +52,7 @@ public final class CommonEvents {
     public static void serverTick(ServerTickEvent.Post e) {
         Stuns.tick();
         Thralls.tick();
+        if (e.getServer().getTickCount() % 200 == 0) com.nightvein.vamp.Sires.prune(e.getServer().overworld());
     }
 
     @SubscribeEvent
@@ -102,7 +103,7 @@ public final class CommonEvents {
     public static void attack(AttackEntityEvent e) {
         VampData d = Vampires.get(e.getEntity());
         if (d.bat()) e.setCanceled(true);
-        else if (d.isVampire()) d.revealed = Math.max(d.revealed, Powers.REVEAL_TICKS);
+        else if (d.isVampire() && e.getEntity() instanceof ServerPlayer p) Powers.reveal(p, d);
     }
 
     /** Stakes, and hunters' hawthorn-tipped bolts, against anything a vampire. */
@@ -113,7 +114,7 @@ public final class CommonEvents {
         DamageSource src = e.getSource();
         Entity attacker = src.getEntity();
         if (attacker instanceof LivingEntity le && src.getDirectEntity() == attacker && le.getMainHandItem().getItem() instanceof WoodenStakeItem) {
-            e.setAmount(e.getAmount() * WoodenStakeItem.VAMPIRE_MULTIPLIER);
+            e.setAmount(e.getAmount() * (attacker instanceof net.minecraft.world.entity.player.Player ? WoodenStakeItem.VAMPIRE_MULTIPLIER : 2f));
             victim.level().playSound(null, victim.blockPosition(), ModSounds.STAKE.get(), SoundSource.HOSTILE, 1f, 0.9f);
             if (victim instanceof ServerPlayer vp) Vampires.stake(vp, WoodenStakeItem.STAKED_TICKS);
         } else if (attacker instanceof VampireHunter && src.getDirectEntity() instanceof Projectile) {
@@ -142,7 +143,9 @@ public final class CommonEvents {
     public static void death(LivingDeathEvent e) {
         if (e.getEntity() instanceof VampireHunter && e.getSource().getEntity() instanceof ServerPlayer killer) {
             Awards.award(killer, Awards.HUNTER_SLAIN);
+            if (e.getEntity() instanceof com.nightvein.entity.HunterCaptain) Awards.award(killer, Awards.CAPTAIN_SLAIN);
         }
+        if (e.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager v && !v.level().isClientSide) com.nightvein.vamp.Sires.onDeath(v);
     }
 
     @SubscribeEvent

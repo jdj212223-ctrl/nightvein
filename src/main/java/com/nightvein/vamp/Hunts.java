@@ -37,10 +37,20 @@ public final class Hunts {
     /** A hunt costs this much infamy. */
     public static final float INFAMY_SPENT = 10f;
     public static final int GRACE_TICKS = 24000;
+    /** Infamy at which a Hunter Captain leads the hunt. */
+    public static final float CAPTAIN_INFAMY = 30f;
     /** A minute's worth of good behaviour forgives this much. */
     public static final float DECAY_PER_MINUTE = 0.5f;
 
     private Hunts() {}
+
+    /**
+     * Nobody to tell: the victim was asleep or hypnotised, or you came out of the Shadow Cloak to feed. Call before the
+     * bite reveals you.
+     */
+    public static boolean unseen(VampData d, LivingEntity victim) {
+        return d.hidden || victim.isSleeping() || Stuns.isStunned(victim);
+    }
 
     /** What a bite does to your name. People notice when people go missing; nobody counts the cows. */
     public static float infamyFor(LivingEntity victim) {
@@ -72,12 +82,13 @@ public final class Hunts {
         VampData d = Vampires.get(p);
         ServerLevel level = p.serverLevel();
         int want = huntersFor(d.infamy());
+        boolean captain = d.infamy() >= CAPTAIN_INFAMY;
         BlockPos first = null;
         int sent = 0;
         for (int i = 0; i < want; i++) {
             BlockPos at = spot(level, p.blockPosition(), p.getRandom(), first);
             if (at == null) continue;
-            VampireHunter h = ModEntities.VAMPIRE_HUNTER.get().create(level);
+            VampireHunter h = (i == 0 && captain ? ModEntities.HUNTER_CAPTAIN.get() : ModEntities.VAMPIRE_HUNTER.get()).create(level);
             if (h == null) continue;
             h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getRandom().nextFloat() * 360f, 0);
             EventHooks.finalizeMobSpawn(h, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
@@ -90,6 +101,7 @@ public final class Hunts {
         if (sent == 0) return 0;
         level.playSound(null, first, ModSounds.HUNT_HORN.get(), SoundSource.HOSTILE, 6f, 0.9f + p.getRandom().nextFloat() * 0.2f);
         p.displayClientMessage(Component.translatable("msg.nightvein.hunt").withStyle(ChatFormatting.GOLD), false);
+        if (captain) p.displayClientMessage(Component.translatable("msg.nightvein.captain").withStyle(ChatFormatting.RED), false);
         d.addInfamy(-INFAMY_SPENT);
         d.setHuntCooldown(GRACE_TICKS);
         Awards.award(p, Awards.HUNTED);

@@ -490,23 +490,21 @@ def box_uv(img, u, v, w, h, d, colour, seed, amp=4):
     return u + d, v + d
 
 
-def hunter():
+def hunter(name="vampire_hunter", coat=(40, 30, 26), leather=(58, 40, 30), hair=(44, 34, 30), lining=(70, 20, 24), beard=None):
     """64x64 illager layout: weathered face, dark leather greatcoat, hawthorn sprig and silver at the collar."""
     img = np.zeros((64, 64, 4), float)
     skin = (190, 150, 118)
-    leather = (58, 40, 30)
-    coat = (40, 30, 26)
     fx, fy = box_uv(img, 0, 0, 8, 10, 8, skin, 31, 5)         # head
-    img[0:8, 8:24, :3] = (44, 34, 30)                         # hair on top
-    img[fy:fy + 3, 0:32, :3] = (44, 34, 30)                   # hair all round, low on the brow
-    img[fy:fy + 10, 24:32, :3] = (44, 34, 30)                 # back of the head
+    img[0:8, 8:24, :3] = hair                         # hair on top
+    img[fy:fy + 3, 0:32, :3] = hair                   # hair all round, low on the brow
+    img[fy:fy + 10, 24:32, :3] = hair                 # back of the head
     img[fy + 4, fx + 1:fx + 3, :3] = (236, 232, 226)          # eyes
     img[fy + 4, fx + 5:fx + 7, :3] = (236, 232, 226)
     img[fy + 4, fx + 2, :3] = (40, 70, 60)
     img[fy + 4, fx + 5, :3] = (40, 70, 60)
     img[fy + 3, fx + 1:fx + 3, :3] = (60, 46, 38)             # brows, drawn down
     img[fy + 3, fx + 5:fx + 7, :3] = (60, 46, 38)
-    img[fy + 7:fy + 10, fx:fx + 8, :3] = np.array(skin) * 0.72  # stubble
+    img[fy + 7:fy + 10, fx:fx + 8, :3] = beard if beard else np.array(skin) * 0.72  # stubble, or a beard
     img[fy + 8, fx + 2:fx + 6, :3] = (96, 56, 48)             # mouth, set hard
     img[fy + 5:fy + 7, fx + 6, :3] = (150, 70, 64)            # an old scar
     box_uv(img, 24, 0, 2, 4, 2, np.array(skin) * 0.95, 32, 4)  # nose
@@ -516,7 +514,7 @@ def hunter():
     img[by + 3:by + 6, bx + 4 - 0, :3] = (200, 200, 210)
     cx, cy = box_uv(img, 0, 38, 8, 20, 6, coat, 34, 3)        # greatcoat
     img[cy:cy + 20, cx + 3:cx + 5, :3] = (24, 18, 16)         # where it closes
-    img[cy:cy + 2, cx:cx + 8, :3] = (70, 20, 24)              # red collar lining
+    img[cy:cy + 2, cx:cx + 8, :3] = lining              # red collar lining
     img[cy + 9, cx:cx + 8, :3] = (20, 14, 12)                 # belt
     for i, x in enumerate((0, 2, 5, 7)):                      # a row of stakes on the belt
         img[cy + 8:cy + 11, cx + x, :3] = (200, 160, 100) if i % 2 else (176, 130, 76)
@@ -528,7 +526,7 @@ def hunter():
     img[ay + 9:ay + 12, 40:56, :3] = (30, 22, 18)
     box_uv(img, 0, 22, 4, 12, 4, (46, 40, 38), 38, 3)         # legs
     img[22 + 4 + 8:22 + 16, 0:16, :3] = (24, 18, 14)          # boots
-    write_png(img, ASSETS, "textures", "entity", "vampire_hunter.png")
+    write_png(img, ASSETS, "textures", "entity", name + ".png")
 
 
 def coffin_textures():
@@ -776,6 +774,7 @@ def models():
         write_json({"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{name}"}}, ASSETS, "models", "item", name + ".json")
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "nightwalker_spawn_egg.json")
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "vampire_hunter_spawn_egg.json")
+    write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "hunter_captain_spawn_egg.json")
     write_json({"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/wooden_stake"}}, ASSETS, "models", "item", "wooden_stake.json")
     coffin_models()
 
@@ -850,6 +849,15 @@ def lang():
         "block.nightvein.coffin.night": "Too restless to lie down at night. The night is for hunting.",
         "entity.nightvein.nightwalker": "Nightwalker",
         "entity.nightvein.vampire_hunter": "Vampire Hunter",
+        "entity.nightvein.hunter_captain": "Hunter Captain",
+        "item.nightvein.hunter_captain_spawn_egg": "Hunter Captain Spawn Egg",
+        "entity.nightvein.fledgling": "%s's Fledgling",
+        "msg.nightvein.sired": "It gets back up. It's yours now.",
+        "msg.nightvein.sired.full": "It doesn't get back up. You can't hold more than %s fledglings.",
+        "msg.nightvein.fledgling.stay": "Your fledgling waits here",
+        "msg.nightvein.fledgling.follow": "Your fledgling follows you",
+        "msg.nightvein.unseen": "Nobody saw a thing",
+        "msg.nightvein.captain": "A captain leads them. They mean it this time.",
         "death.attack.nightvein.blood_lance": "%1$s was run through with blood",
         "death.attack.nightvein.blood_lance.player": "%1$s was run through with %2$s's blood",
         "key.nightvein.blood_lance": "Blood Lance",
@@ -1024,6 +1032,18 @@ def new_loot():
         ],
     }, DATA, "loot_table", "entities", "vampire_hunter.json")
     write_json({
+        "type": "minecraft:entity",
+        "pools": [
+            {"rolls": 1, "entries": [counted("minecraft:emerald", 1, 3)]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:wooden_stake"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:sunlit_tincture"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}, chance(0.15)]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:hawthorn_tincture"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}, chance(0.4)]},
+        ],
+    }, DATA, "loot_table", "entities", "hunter_captain.json")
+    write_json({
         "type": "minecraft:block",
         "pools": [{
             "rolls": 1, "bonus_rolls": 0,
@@ -1048,6 +1068,9 @@ ADVANCEMENTS = {
     "hunted": ("minecraft:crossbow", "turned", "task"),
     "hunter_slain": ("wooden_stake", "hunted", "goal"),
     "cured": ("sunlit_tincture", "turned", "goal"),
+    "sire": ("nightwalker_spawn_egg", "first_skill", "goal"),
+    "unseen": ("minecraft:black_dye", "turned", "task"),
+    "captain_slain": ("hunter_captain_spawn_egg", "hunter_slain", "challenge"),
 }
 ADVANCEMENT_TEXT = {
     "root": ("Nightvein", "Get bitten on the neck"),
@@ -1061,6 +1084,9 @@ ADVANCEMENT_TEXT = {
     "hunted": ("The Hunt", "Earn enough infamy that hunters come for you"),
     "hunter_slain": ("Hunter Hunted", "Kill a Vampire Hunter"),
     "cured": ("Warm Again", "Cure your vampirism with a Sunlit Tincture in full sun"),
+    "sire": ("Bloodline", "Kill a villager with a bite to the neck, and watch it get back up"),
+    "unseen": ("Without a Trace", "Feed on someone asleep, hypnotised, or from inside the Shadow Cloak"),
+    "captain_slain": ("Who Hunts the Hunters", "Kill a Hunter Captain"),
 }
 
 
@@ -1113,6 +1139,8 @@ def main():
         write_png(drop(fill), ASSETS, "textures", "gui", "sprites", "hud", f"blood_{fill}.png")
     nightwalker()
     hunter()
+    # The captain: a crimson coat, grey in the hair and a full grey beard. Same seeds, so only the colours differ.
+    hunter("hunter_captain", coat=(70, 18, 24), leather=(34, 26, 24), hair=(120, 116, 112), lining=(200, 170, 60), beard=(140, 136, 130))
     coffin_textures()
     logo()
     sounds()

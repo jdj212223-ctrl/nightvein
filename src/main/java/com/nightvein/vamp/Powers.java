@@ -107,7 +107,8 @@ public final class Powers {
         VampData d = Vampires.get(player);
         if (d.biteCooldown > 0) return BiteResult.COOLDOWN;
         d.biteCooldown = 16;
-        d.revealed = REVEAL_TICKS;
+        boolean unseen = Hunts.unseen(d, victim);
+        reveal(player, d);
         int fangs = d.level(Skill.FANGS);
         boolean neck = isNeckBite(player, victim, hitAt);
         float damage = biteDamage(fangs) * (neck ? 1.5f : 1f);
@@ -122,7 +123,15 @@ public final class Powers {
             return BiteResult.NO_BLOOD;
         }
         d.drink(blood);
-        d.addInfamy(Hunts.infamyFor(victim));
+        if (unseen) {
+            if (Hunts.infamyFor(victim) >= 1) {
+                say(player, Component.translatable("msg.nightvein.unseen"), ChatFormatting.DARK_GRAY);
+                Awards.award(player, Awards.UNSEEN);
+            }
+        } else {
+            d.addInfamy(Hunts.infamyFor(victim));
+        }
+        if (neck && victim instanceof net.minecraft.world.entity.npc.AbstractVillager v) Sires.mark(player, v);
         if (fangs > 0) player.heal(damage * 0.25f * fangs);
         if (victim instanceof ServerPlayer vp) vp.getFoodData().setFoodLevel(Math.max(0, vp.getFoodData().getFoodLevel() - 2));
         Vampires.sync(player);
@@ -275,6 +284,12 @@ public final class Powers {
     /** Ticks the Shadow Cloak stays open after you bite or strike from it. */
     public static final int REVEAL_TICKS = 60;
 
+    /** Steps you out of the Shadow Cloak, right now, for {@link #REVEAL_TICKS}. */
+    public static void reveal(ServerPlayer player, VampData d) {
+        d.revealed = Math.max(d.revealed, REVEAL_TICKS);
+        if (d.hidden) VampTicker.unhide(player, d);
+    }
+
     public static float lanceDamage(int level) {
         return level >= 2 ? 10f : 6f;
     }
@@ -298,7 +313,7 @@ public final class Powers {
             return null;
         }
         d.lanceCooldown = lanceCooldown(lv);
-        d.revealed = REVEAL_TICKS;
+        reveal(player, d);
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 dir = player.getViewVector(1f);

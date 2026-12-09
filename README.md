@@ -58,6 +58,9 @@ Each skill needs a level of the one above it. `/nightvein` (ops) has `infect`, `
 - **Coffin** (dark oak planks, red wool, an iron nugget): two blocks long, like a bed. Only vampires can lie in it, and
   only by day; it sets your respawn point, the sun can't reach you in it, and sleeping through the day wakes everyone
   at dusk. Humans are told they aren't dead yet.
+- **Hunter Captains** lead the hunt once your infamy reaches 30: tougher, armoured, hard to knock back, and they close in
+  with a stake instead of a crossbow (double damage to vampires, and it pins you like any stake). They always drop the
+  stake, sometimes a tincture.
 - **Advancements**: a Nightvein tab appears once you've been bitten, from *Forever Night* to *Hunter Hunted* and *Elder*
   (every skill maxed).
 
@@ -74,6 +77,15 @@ Go fast enough (a dash, or a Speed 3 / Bloodrush sprint) and you **tackle** what
 flat** for 5 seconds, can't grab anyone while it's down, and lets go of whoever it was holding. Dash while it's holding
 you to shove it off. Backrooms things have no blood, and nothing behind their eyes to hypnotise. Blood Sense outlines
 them grey, whatever they look like.
+
+## Bloodlines (0.3.0)
+
+- **Fledglings**: a villager that dies within 10 seconds of your bite to the neck gets back up as a Nightwalker that
+  serves you. It follows you, fights whatever you fight or whatever hurts you, never turns on you or your thralls,
+  and stays in peaceful. Sneak and use an empty hand on it to make it wait or follow. Up to 3 at once; making one is
+  noticed (+5 infamy).
+- **Feeding unseen**: a bite on someone asleep, hypnotised, or taken from inside the Shadow Cloak earns no infamy.
+  The bite still pulls you out of the cloak, so it works once.
 
 ## Building
 

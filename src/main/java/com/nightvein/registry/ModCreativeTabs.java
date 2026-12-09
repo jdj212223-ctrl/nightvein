@@ -21,6 +21,7 @@ public final class ModCreativeTabs {
                 out.accept(ModItems.COFFIN.get());
                 out.accept(ModItems.NIGHTWALKER_SPAWN_EGG.get());
                 out.accept(ModItems.VAMPIRE_HUNTER_SPAWN_EGG.get());
+                out.accept(ModItems.HUNTER_CAPTAIN_SPAWN_EGG.get());
             })
             .build());
 

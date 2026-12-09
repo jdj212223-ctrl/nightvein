@@ -1,6 +1,7 @@
 package com.nightvein.event;
 
 import com.nightvein.Nightvein;
+import com.nightvein.entity.HunterCaptain;
 import com.nightvein.entity.Nightwalker;
 import com.nightvein.entity.VampireHunter;
 import com.nightvein.registry.ModEntities;
@@ -20,6 +21,7 @@ public final class ModEvents {
     public static void attributes(EntityAttributeCreationEvent e) {
         e.put(ModEntities.NIGHTWALKER.get(), Nightwalker.createAttributes().build());
         e.put(ModEntities.VAMPIRE_HUNTER.get(), VampireHunter.createAttributes().build());
+        e.put(ModEntities.HUNTER_CAPTAIN.get(), HunterCaptain.createAttributes().build());
     }
 
     @SubscribeEvent

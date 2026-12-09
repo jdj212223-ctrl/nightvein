@@ -1,6 +1,7 @@
 package com.nightvein.registry;
 
 import com.nightvein.Nightvein;
+import com.nightvein.entity.HunterCaptain;
 import com.nightvein.entity.Nightwalker;
 import com.nightvein.entity.VampireHunter;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,14 @@ public final class ModEntities {
                     .ridingOffset(-0.6f)
                     .clientTrackingRange(10)
                     .build("vampire_hunter"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HunterCaptain>> HUNTER_CAPTAIN = ENTITIES.register("hunter_captain",
+            () -> EntityType.Builder.<HunterCaptain>of(HunterCaptain::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .passengerAttachments(2.0f)
+                    .ridingOffset(-0.6f)
+                    .clientTrackingRange(10)
+                    .build("hunter_captain"));
 
     private ModEntities() {}
 }

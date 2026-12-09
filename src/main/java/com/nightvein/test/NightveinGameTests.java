@@ -7,7 +7,9 @@ import com.nightvein.compat.ChromefleshCompat;
 import com.nightvein.compat.VoidClipCompat;
 import com.nightvein.block.CoffinBlock;
 import com.nightvein.block.Coffins;
+import com.nightvein.entity.HunterCaptain;
 import com.nightvein.entity.Nightwalker;
+import com.nightvein.vamp.Sires;
 import com.nightvein.entity.VampireHunter;
 import com.nightvein.registry.ModBlocks;
 import com.nightvein.vamp.Awards;
@@ -47,6 +49,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -584,6 +587,86 @@ public class NightveinGameTests {
         helper.assertTrue(Awards.has(p, Awards.ROOT), "bitten");
         Vampires.completeTurning(p);
         helper.assertTrue(Awards.has(p, Awards.TURNED), "turned");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ 0.3.0: Bloodlines
+
+    @GameTest(template = "arena")
+    public static void aNeckBittenVillagerRisesAsAFledgling(GameTestHelper helper) {
+        ServerPlayer vamp = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 2));
+        villager.setYBodyRot(0); // facing away: the vampire is behind it
+        helper.assertTrue(Powers.bite(vamp, villager, villager.position().add(0, 1, 0)) == Powers.BiteResult.BIT_NECK, "should be a neck bite");
+        villager.kill();
+        var fledglings = helper.getLevel().getEntities(ModEntities.NIGHTWALKER.get(), n -> vamp.getUUID().equals(n.sire()));
+        helper.assertTrue(fledglings.size() == 1, "the villager should get back up as a fledgling, found " + fledglings.size());
+        Nightwalker n = fledglings.get(0);
+        helper.assertTrue(Sires.fledglings(vamp) == 1, "count");
+        helper.assertTrue(Awards.has(vamp, Awards.SIRE), "bloodline advancement");
+        n.setTarget(vamp);
+        helper.assertTrue(n.getTarget() != vamp, "a fledgling won't turn on its sire");
+        helper.assertFalse(n.shouldDespawnInPeaceful(), "fledglings stay");
+        Villager other = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 3));
+        other.kill();
+        helper.assertTrue(Sires.fledglings(vamp) == 1, "an unbitten villager stays dead");
+        n.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void feedingUnseenLeavesNoInfamy(GameTestHelper helper) {
+        ServerPlayer vamp = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        VampData d = Vampires.get(vamp);
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 3));
+        d.hidden = true;
+        Powers.bite(vamp, villager, villager.getEyePosition());
+        helper.assertTrue(d.infamy() == 0, "nobody saw: no infamy, got " + d.infamy());
+        helper.assertTrue(Awards.has(vamp, Awards.UNSEEN), "without a trace");
+        d.biteCooldown = 0;
+        Powers.bite(vamp, villager, villager.getEyePosition());
+        helper.assertTrue(d.infamy() > 0, "the bite revealed you, so the next one is seen");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void theWorstHuntsHaveACaptain(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        Vampires.get(p).setInfamy(Hunts.CAPTAIN_INFAMY + 5);
+        helper.assertTrue(Hunts.start(p) > 0, "hunt");
+        var captains = helper.getLevel().getEntitiesOfClass(HunterCaptain.class, p.getBoundingBox().inflate(40), h -> h.getTarget() == p);
+        helper.assertTrue(captains.size() == 1, "a captain should lead it, got " + captains.size());
+        HunterCaptain c = captains.get(0);
+        helper.assertTrue(c.getMainHandItem().is(ModItems.WOODEN_STAKE.get()), "captains carry a stake");
+        helper.getLevel().getEntitiesOfClass(VampireHunter.class, p.getBoundingBox().inflate(40), h -> h.getTarget() == p).forEach(Entity::discard);
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void aCoffinPlacesFromTheItem(GameTestHelper helper) {
+        ServerPlayer p = vampire(helper, new Vec3(2.5, 2, 0.5), 0);
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        ItemStack coffin = new ItemStack(ModItems.COFFIN.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, coffin);
+        BlockPos stone = helper.absolutePos(new BlockPos(2, 1, 2));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(stone).add(0, 0.5, 0), net.minecraft.core.Direction.UP, stone, false);
+        var result = coffin.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(result.consumesAction(), "placing should work, got " + result);
+        helper.assertBlockPresent(ModBlocks.COFFIN.get(), new BlockPos(2, 2, 2));
+        helper.assertBlockPresent(ModBlocks.COFFIN.get(), new BlockPos(2, 2, 3));
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void sleepingThroughTheDayWakesAtDusk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var e = new net.neoforged.neoforge.event.level.SleepFinishedTimeEvent(level, level.getDayTime() + 24000, level.getDayTime());
+        Coffins.sleptThroughDay(e);
+        if (Coffins.isDaytime(level)) {
+            helper.assertTrue(e.getNewTime() == Coffins.duskAfter(level.getDayTime()), "by day, the sleep should end at dusk");
+        } else {
+            helper.assertTrue(e.getNewTime() == level.getDayTime() + 24000, "a night's sleep still ends in the morning");
+        }
         helper.succeed();
     }
 

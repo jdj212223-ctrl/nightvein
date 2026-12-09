@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "nightvein:hunter_captain_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.nightvein.captain_slain.title"
+    },
+    "description": {
+      "translate": "advancements.nightvein.captain_slain.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "nightvein:hunter_slain"
+}

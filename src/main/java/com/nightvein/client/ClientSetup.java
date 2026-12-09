@@ -21,6 +21,7 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ModEntities.NIGHTWALKER.get(), NightwalkerRenderer::new);
         e.registerEntityRenderer(ModEntities.VAMPIRE_HUNTER.get(), VampireHunterRenderer::new);
+        e.registerEntityRenderer(ModEntities.HUNTER_CAPTAIN.get(), VampireHunterRenderer::new);
     }
 
     @SubscribeEvent
