@@ -34,6 +34,8 @@ public record SyncVampPayload(int entityId, CompoundTag data, int dashCooldown, 
         tag.putInt("sync_staked", d.staked);
         tag.putBoolean("sync_hidden", d.hidden);
         tag.putInt("sync_thralls", d.thralls);
+        tag.putBoolean("sync_moonbound", d.moonbound);
+        tag.putInt("sync_leap", d.leapCooldown);
         return new SyncVampPayload(player.getId(), tag, d.dashCooldown, d.mistCooldown, d.hypnosisCooldown, d.rushing ? -1 : d.crash);
     }
 
@@ -47,6 +49,8 @@ public record SyncVampPayload(int entityId, CompoundTag data, int dashCooldown, 
         d.staked = data.getInt("sync_staked");
         d.hidden = data.getBoolean("sync_hidden");
         d.thralls = data.getInt("sync_thralls");
+        d.moonbound = data.getBoolean("sync_moonbound");
+        d.leapCooldown = data.getInt("sync_leap");
         return d;
     }
 

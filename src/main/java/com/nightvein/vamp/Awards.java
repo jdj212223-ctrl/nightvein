@@ -11,9 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Awards {
     public static final String ROOT = "root", HAWTHORN = "hawthorn", TURNED = "turned", FIRST_SKILL = "first_skill",
             BAT_FORM = "bat_form", DOMINATE = "dominate", ELDER = "elder", COFFIN = "coffin", HUNTED = "hunted",
-            HUNTER_SLAIN = "hunter_slain", CURED = "cured", SIRE = "sire", UNSEEN = "unseen", CAPTAIN_SLAIN = "captain_slain";
+            HUNTER_SLAIN = "hunter_slain", CURED = "cured", SIRE = "sire", UNSEEN = "unseen", CAPTAIN_SLAIN = "captain_slain",
+            MOONSTRUCK = "moonstruck", FULL_MOON = "full_moon", OLD_ENEMIES = "old_enemies", WOLFSBANE = "wolfsbane";
     public static final String[] ALL = {ROOT, HAWTHORN, TURNED, FIRST_SKILL, BAT_FORM, DOMINATE, ELDER, COFFIN, HUNTED, HUNTER_SLAIN, CURED,
-            SIRE, UNSEEN, CAPTAIN_SLAIN};
+            SIRE, UNSEEN, CAPTAIN_SLAIN, MOONSTRUCK, FULL_MOON, OLD_ENEMIES, WOLFSBANE};
     private static final String CRITERION = "done";
 
     private Awards() {}

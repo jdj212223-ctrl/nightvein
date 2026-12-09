@@ -3,6 +3,7 @@ package com.nightvein.registry;
 import com.nightvein.Nightvein;
 import com.nightvein.item.BloodBottleItem;
 import com.nightvein.item.TinctureItem;
+import com.nightvein.item.WolfsbaneItem;
 import com.nightvein.item.WoodenStakeItem;
 import net.minecraft.world.item.BedItem;
 import net.minecraft.world.item.SwordItem;
@@ -29,6 +30,10 @@ public final class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.VAMPIRE_HUNTER, 0x2A1E1A, 0xC8A070, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> HUNTER_CAPTAIN_SPAWN_EGG = ITEMS.register("hunter_captain_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.HUNTER_CAPTAIN, 0x461218, 0xC8A03C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> WEREWOLF_SPAWN_EGG = ITEMS.register("werewolf_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.WEREWOLF, 0x54483F, 0xFFC428, new Item.Properties()));
+    public static final DeferredItem<WolfsbaneItem> WOLFSBANE_TINCTURE = ITEMS.register("wolfsbane_tincture",
+            () -> new WolfsbaneItem(new Item.Properties().stacksTo(8)));
     public static final DeferredItem<WoodenStakeItem> WOODEN_STAKE = ITEMS.register("wooden_stake",
             () -> new WoodenStakeItem(Tiers.WOOD, new Item.Properties().attributes(SwordItem.createAttributes(Tiers.WOOD, 2, -2.2f))));
     public static final DeferredItem<BedItem> COFFIN = ITEMS.register("coffin",

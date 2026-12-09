@@ -53,8 +53,14 @@ public class VampireHunter extends Pillager {
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 15f, 1f));
         goalSelector.addGoal(10, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, VampireHunter.class).setAlertOthers());
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, Vampires::isVampire));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, VampireHunter::prey));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Werewolf.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Nightwalker.class, true));
+    }
+
+    /** What hunters hunt: vampires, and anything wearing a wolf's shape. */
+    public static boolean prey(net.minecraft.world.entity.LivingEntity e) {
+        return Vampires.isVampire(e) || com.nightvein.vamp.Werewolves.isWolf(e);
     }
 
     /** Sent by a hunt (rather than hatched from an egg): goes home at dawn. */

@@ -87,6 +87,24 @@ them grey, whatever they look like.
 - **Feeding unseen**: a bite on someone asleep, hypnotised, or taken from inside the Shadow Cloak earns no infamy.
   The bite still pulls you out of the cloak, so it works once.
 
+## Werewolves (0.4.0, Moonblood)
+
+- **Werewolves** stalk forests and taiga at night, four times as often under a full moon. They
+  have 40 health, leap at their prey, and heal unless they're burning. Fire hits them 1.5x harder. They hate the dead:
+  they hunt Nightwalkers and vampires and hit them 1.5x harder.
+- **The curse**: a werewolf's bite has a 1 in 4 chance to curse a living human. Vampires and anyone turning can't
+  catch it, and a werewolf can't be turned. By day you are yourself.
+- **Changing** (J): costs food, and you need at least 3 drumsticks. As a wolf you are faster, hit harder, have
+  thicker hide, jump higher, take less fall damage, step up full blocks, see in the dark and heal while fed. Paws
+  can't use items but can eat. If you get down to 1 drumstick, you change back.
+  - **Leap** (R): throw yourself forward.
+  - **Howl** (X): weakens and slows the monsters near you, gives you Strength, and rallies your tamed wolves.
+- **The full moon** changes every werewolf at nightfall, fed or not, and doesn't let go until dawn.
+- **Wolfsbane Tincture** (glass bottle, blue orchid, fermented spider eye, sugar) lifts the curse, except under a full moon.
+- Hunters hunt you in wolf shape, and their bolts hurt you 1.5x as much. Vampires who drink a werewolf's blood are
+  poisoned.
+- Commands: `/nightvein lycan <players>` curses them; `/nightvein shape <players>` switches their shape.
+
 ## Building
 
 ```

@@ -15,6 +15,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.WolfVariants;
+import com.nightvein.vamp.Werewolves;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -37,6 +41,7 @@ import java.util.Set;
 @EventBusSubscriber(modid = Nightvein.MODID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static final Map<Integer, Bat> BATS = new HashMap<>();
+    private static final Map<Integer, Wolf> WOLVES = new HashMap<>();
     /** Entities whose pose we pushed in Pre and must pop in Post. */
     private static final Set<Integer> PUSHED = new HashSet<>();
     private static int nextBeat;
@@ -49,6 +54,7 @@ public final class ClientEvents {
         LocalPlayer me = mc.player;
         if (me == null) {
             BATS.clear();
+            WOLVES.clear();
             return;
         }
         VampData d = Vampires.get(me);
@@ -63,9 +69,16 @@ public final class ClientEvents {
             while (Keys.NIGHT_VISION.consumeClick()) send(ActionPayload.NIGHT_VISION);
             while (Keys.LANCE.consumeClick()) send(ActionPayload.LANCE);
             while (Keys.CLOAK.consumeClick()) send(ActionPayload.CLOAK);
+            while (Keys.TRANSFORM.consumeClick()) { }
+        } else if (d.lycan()) {
+            while (Keys.TRANSFORM.consumeClick()) send(ActionPayload.TRANSFORM);
+            while (Keys.DASH.consumeClick()) leap(me, d);
+            while (Keys.HYPNOSIS.consumeClick()) if (d.wolf()) send(ActionPayload.HOWL);
+            for (var k : Keys.ALL) if (k != Keys.SKILLS) while (k.consumeClick()) { }
         } else {
             for (var k : Keys.ALL) if (k != Keys.SKILLS) while (k.consumeClick()) { }
         }
+        animateWolves(mc);
         heartbeat(mc, d);
     }
 
@@ -83,6 +96,30 @@ public final class ClientEvents {
         me.setDeltaMovement(look.x, me.onGround() ? 0.25 : Math.max(me.getDeltaMovement().y, 0.1), look.z);
         d.dashCooldown = Powers.dashCooldown(d.level(Skill.DASH), ChromefleshCompat.hasCyberlegs(me));
         send(ActionPayload.DASH);
+    }
+
+    /** Wolf shape: a long low bound the way you're looking. */
+    private static void leap(LocalPlayer me, VampData d) {
+        if (!Werewolves.canLeap(d)) return;
+        Vec3 look = me.getLookAngle().multiply(1, 0, 1);
+        if (look.lengthSqr() < 1e-4) return;
+        look = look.normalize().scale(1.3);
+        me.setDeltaMovement(look.x, 0.55, look.z);
+        d.leapCooldown = Werewolves.LEAP_COOLDOWN;
+        send(ActionPayload.LEAP);
+    }
+
+    /** The wolves we draw in place of players aren't in the world, so their legs need moving by hand. */
+    private static void animateWolves(Minecraft mc) {
+        if (mc.level == null) return;
+        WOLVES.keySet().removeIf(id -> !(mc.level.getEntity(id) instanceof Player p) || !Vampires.get(p).wolf());
+        for (Player p : mc.level.players()) {
+            Wolf w = WOLVES.get(p.getId());
+            if (w == null) continue;
+            float dist = (float) Math.sqrt((p.getX() - p.xo) * (p.getX() - p.xo) + (p.getZ() - p.zo) * (p.getZ() - p.zo));
+            w.walkAnimation.update(Math.min(dist * 4f, 1f), 0.4f);
+            w.tickCount = p.tickCount;
+        }
     }
 
     /** The turning, from the inside: a heartbeat that gets louder and faster. */
@@ -105,7 +142,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void hand(RenderHandEvent e) {
         LocalPlayer me = Minecraft.getInstance().player;
-        if (me != null && Vampires.get(me).bat()) e.setCanceled(true);
+        if (me != null && (Vampires.get(me).bat() || Vampires.get(me).wolf())) e.setCanceled(true);
     }
 
     /**
@@ -115,6 +152,10 @@ public final class ClientEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void renderPlayer(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
+        if (Vampires.get(p).wolf()) {
+            renderWolf(e, p);
+            return;
+        }
         if (!Vampires.get(p).bat()) return;
         e.setCanceled(true);
         Bat bat = BATS.computeIfAbsent(p.getId(), id -> {
@@ -135,6 +176,38 @@ public final class ClientEvents {
             e.getPoseStack().translate(0, -0.3, 0);
             Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(bat)
                     .render(bat, p.getYRot(), e.getPartialTick(), e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
+        } finally {
+            e.getPoseStack().popPose();
+        }
+    }
+
+    /** A werewolf in wolf shape: a great black wolf with its hackles up. Same pose-stack care as the bat. */
+    private static void renderWolf(RenderPlayerEvent.Pre e, Player p) {
+        e.setCanceled(true);
+        Wolf w = WOLVES.computeIfAbsent(p.getId(), id -> {
+            Wolf wolf = EntityType.WOLF.create(p.level());
+            if (wolf != null) {
+                p.level().registryAccess().registryOrThrow(Registries.WOLF_VARIANT).getHolder(WolfVariants.BLACK).ifPresent(wolf::setVariant);
+                wolf.setRemainingPersistentAngerTime(Integer.MAX_VALUE);
+            }
+            return wolf;
+        });
+        if (w == null) return;
+        w.setPos(p.getX(), p.getY(), p.getZ());
+        w.yBodyRot = p.yBodyRot;
+        w.yBodyRotO = p.yBodyRotO;
+        w.yHeadRot = p.yHeadRot;
+        w.yHeadRotO = p.yHeadRotO;
+        w.setYRot(p.getYRot());
+        w.setXRot(p.getXRot());
+        w.xRotO = p.xRotO;
+        w.hurtTime = p.hurtTime;
+        w.deathTime = p.deathTime;
+        e.getPoseStack().pushPose();
+        try {
+            e.getPoseStack().scale(1.6f, 1.6f, 1.6f);
+            Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(w)
+                    .render(w, p.getYRot(), e.getPartialTick(), e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         } finally {
             e.getPoseStack().popPose();
         }

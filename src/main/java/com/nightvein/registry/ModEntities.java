@@ -4,6 +4,7 @@ import com.nightvein.Nightvein;
 import com.nightvein.entity.HunterCaptain;
 import com.nightvein.entity.Nightwalker;
 import com.nightvein.entity.VampireHunter;
+import com.nightvein.entity.Werewolf;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -35,6 +36,13 @@ public final class ModEntities {
                     .ridingOffset(-0.6f)
                     .clientTrackingRange(10)
                     .build("hunter_captain"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Werewolf>> WEREWOLF = ENTITIES.register("werewolf",
+            () -> EntityType.Builder.of(Werewolf::new, MobCategory.MONSTER)
+                    .sized(0.7f, 2.25f)
+                    .eyeHeight(2.0f)
+                    .clientTrackingRange(10)
+                    .build("werewolf"));
 
     private ModEntities() {}
 }

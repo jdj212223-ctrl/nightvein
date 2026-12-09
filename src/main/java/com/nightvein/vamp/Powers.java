@@ -51,7 +51,17 @@ public final class Powers {
             }
             return;
         }
-        if (!Vampires.get(player).isVampire()) return;
+        VampData data = Vampires.get(player);
+        if (data.lycan()) {
+            switch (action) {
+                case ActionPayload.TRANSFORM -> Werewolves.transform(player, !data.wolf(), false);
+                case ActionPayload.LEAP -> Werewolves.leap(player);
+                case ActionPayload.HOWL -> Werewolves.howl(player);
+                default -> {}
+            }
+            return;
+        }
+        if (!data.isVampire()) return;
         switch (action) {
             case ActionPayload.BITE -> {
                 Aim aim = aim(player, BITE_RANGE);
@@ -123,6 +133,12 @@ public final class Powers {
             return BiteResult.NO_BLOOD;
         }
         d.drink(blood);
+        if (Werewolves.isLycan(victim)) {
+            // Wolf's blood: it feeds you, barely, and it burns.
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160, 0));
+            say(player, Component.translatable("msg.nightvein.wolf_blood"), ChatFormatting.GOLD);
+        }
         if (unseen) {
             if (Hunts.infamyFor(victim) >= 1) {
                 say(player, Component.translatable("msg.nightvein.unseen"), ChatFormatting.DARK_GRAY);

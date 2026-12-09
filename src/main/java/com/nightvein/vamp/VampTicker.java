@@ -37,6 +37,7 @@ public final class VampTicker {
         if (d.staked > 0 && --d.staked == 0) Vampires.sync(p);
         if (d.dashTicks > 0) d.dashTicks--;
         if (d.crash > 0) d.crash--;
+        Werewolves.tick(p, d);
         switch (d.stage()) {
             case TURNING -> turning(p, d);
             case VAMPIRE -> vampire(p, d);

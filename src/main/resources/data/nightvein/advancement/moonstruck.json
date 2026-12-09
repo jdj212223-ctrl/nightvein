@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "nightvein:werewolf_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.nightvein.moonstruck.title"
+    },
+    "description": {
+      "translate": "advancements.nightvein.moonstruck.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "nightvein:root"
+}

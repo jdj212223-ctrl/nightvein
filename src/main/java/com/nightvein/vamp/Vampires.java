@@ -55,7 +55,7 @@ public final class Vampires {
     /** A bite to the neck. Starts the turning; does nothing to someone already turning or turned. */
     public static boolean infect(ServerPlayer player) {
         VampData d = get(player);
-        if (d.stage() != Stage.HUMAN || player.isCreative() || player.isSpectator()) return false;
+        if (d.stage() != Stage.HUMAN || d.lycan() || player.isCreative() || player.isSpectator()) return false;
         d.setStage(Stage.TURNING);
         d.setTurning(0);
         player.displayClientMessage(Component.translatable("msg.nightvein.bitten").withStyle(ChatFormatting.DARK_RED), false);
@@ -148,6 +148,7 @@ public final class Vampires {
         AttributeInstance scale = player.getAttribute(Attributes.SCALE);
         scale.removeModifier(BAT_SCALE);
         if (d.isVampire() && d.bat()) scale.addTransientModifier(new AttributeModifier(BAT_SCALE, -0.6, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        Werewolves.applyModifiers(player);
         player.refreshDimensions();
     }
 

@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.nightvein.vamp.Hunts;
+import com.nightvein.vamp.Werewolves;
 import com.nightvein.vamp.Skill;
 import com.nightvein.vamp.VampData;
 import com.nightvein.vamp.Vampires;
@@ -66,6 +67,8 @@ public final class NightveinCommand {
                             Vampires.get(p).setInfamy(FloatArgumentType.getFloat(c, "amount"));
                             Vampires.sync(p);
                         })))))
+                .then(Commands.literal("lycan").then(targets().executes(c -> each(c, Werewolves::infect))))
+                .then(Commands.literal("shape").then(targets().executes(c -> each(c, p -> Werewolves.transform(p, !Vampires.get(p).wolf(), true)))))
                 .then(Commands.literal("hunt").then(targets().executes(NightveinCommand::hunt)))
                 .then(Commands.literal("maxskills").then(targets().executes(c -> each(c, p -> {
                     VampData v = Vampires.get(p);
@@ -110,6 +113,11 @@ public final class NightveinCommand {
 
     private static int status(CommandContext<CommandSourceStack> c, ServerPlayer p) {
         VampData d = Vampires.get(p);
+        if (d.lycan()) {
+            c.getSource().sendSuccess(() -> Component.translatable("commands.nightvein.status.lycan", p.getDisplayName(),
+                    d.wolf() ? (d.moonbound ? "wolf (full moon)" : "wolf") : "human"), false);
+            return 1;
+        }
         c.getSource().sendSuccess(() -> Component.translatable("commands.nightvein.status", p.getDisplayName(),
                 d.stage().getSerializedName(), String.format(Locale.ROOT, "%.1f", d.blood()), d.points(),
                 String.format(Locale.ROOT, "%.1f", d.infamy()), d.skills().toString()), false);

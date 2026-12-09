@@ -7,6 +7,8 @@ import com.nightvein.item.WoodenStakeItem;
 import com.nightvein.vamp.Awards;
 import com.nightvein.vamp.Powers;
 import com.nightvein.vamp.Thralls;
+import com.nightvein.vamp.Werewolves;
+import net.minecraft.network.chat.Component;
 import com.nightvein.registry.ModItems;
 import com.nightvein.registry.ModSounds;
 import com.nightvein.vamp.BatForm;
@@ -77,6 +79,7 @@ public final class CommonEvents {
         if (d.bat()) d.setBat(false);
         d.hidden = false;
         d.staked = 0;
+        d.setWolf(false); // you wake up in your own skin; the moon may have other ideas
         if (d.isVampire()) d.setBlood(Math.max(d.blood(), 6));
         restore(p);
     }
@@ -110,9 +113,11 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void incomingDamage(LivingIncomingDamageEvent e) {
         LivingEntity victim = e.getEntity();
-        if (victim.level().isClientSide || !Vampires.isVampire(victim)) return;
+        if (victim.level().isClientSide) return;
         DamageSource src = e.getSource();
         Entity attacker = src.getEntity();
+        wolfDamage(e, victim, src, attacker);
+        if (!Vampires.isVampire(victim)) return;
         if (attacker instanceof LivingEntity le && src.getDirectEntity() == attacker && le.getMainHandItem().getItem() instanceof WoodenStakeItem) {
             e.setAmount(e.getAmount() * (attacker instanceof net.minecraft.world.entity.player.Player ? WoodenStakeItem.VAMPIRE_MULTIPLIER : 2f));
             victim.level().playSound(null, victim.blockPosition(), ModSounds.STAKE.get(), SoundSource.HOSTILE, 1f, 0.9f);
@@ -120,6 +125,39 @@ public final class CommonEvents {
         } else if (attacker instanceof VampireHunter && src.getDirectEntity() instanceof Projectile) {
             e.setAmount(e.getAmount() * 1.5f);
             if (victim instanceof ServerPlayer vp) Vampires.stake(vp, 40);
+        }
+    }
+
+    /**
+     * Werewolves: a player in wolf shape biting a person can pass the curse on, and claws hit the dead harder.
+     * Anything in wolf shape takes more from fire and from hunters' bolts.
+     */
+    private static void wolfDamage(LivingIncomingDamageEvent e, LivingEntity victim, DamageSource src, Entity attacker) {
+        if (attacker instanceof ServerPlayer wolf && Vampires.get(wolf).wolf() && src.getDirectEntity() == attacker) {
+            if (Vampires.isVampire(victim)) e.setAmount(e.getAmount() * Werewolves.VS_VAMPIRES);
+            if (victim instanceof ServerPlayer vp) Werewolves.tryInfect(vp, wolf.getRandom(), Werewolves.INFECT_CHANCE);
+        } else if (attacker instanceof com.nightvein.entity.Werewolf && Vampires.isVampire(victim)) {
+            e.setAmount(e.getAmount() * Werewolves.VS_VAMPIRES);
+        }
+        if (Werewolves.isWolf(victim) && (src.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)
+                || attacker instanceof VampireHunter && src.getDirectEntity() instanceof Projectile) && victim instanceof Player) {
+            e.setAmount(e.getAmount() * Werewolves.WOLF_WEAKNESS); // the mob applies its own fire weakness
+        }
+    }
+
+    /** Paws can't use items; they can eat. */
+    @SubscribeEvent
+    public static void useItem(PlayerInteractEvent.RightClickItem e) {
+        if (Vampires.get(e.getEntity()).wolf() && !e.getItemStack().has(net.minecraft.core.component.DataComponents.FOOD)) {
+            e.setCanceled(true);
+            if (!e.getLevel().isClientSide) e.getEntity().displayClientMessage(Component.translatable("msg.nightvein.lycan.no_items"), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void useOnBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (Vampires.get(e.getEntity()).wolf() && !e.getItemStack().has(net.minecraft.core.component.DataComponents.FOOD)) {
+            e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
         }
     }
 
@@ -144,6 +182,11 @@ public final class CommonEvents {
         if (e.getEntity() instanceof VampireHunter && e.getSource().getEntity() instanceof ServerPlayer killer) {
             Awards.award(killer, Awards.HUNTER_SLAIN);
             if (e.getEntity() instanceof com.nightvein.entity.HunterCaptain) Awards.award(killer, Awards.CAPTAIN_SLAIN);
+        }
+        if (e.getSource().getEntity() instanceof ServerPlayer killer) {
+            LivingEntity dead = e.getEntity();
+            VampData kd = Vampires.get(killer);
+            if (kd.isVampire() && Werewolves.isLycan(dead) || kd.lycan() && Vampires.isVampire(dead)) Awards.award(killer, Awards.OLD_ENEMIES);
         }
         if (e.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager v && !v.level().isClientSide) com.nightvein.vamp.Sires.onDeath(v);
     }

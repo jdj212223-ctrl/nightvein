@@ -26,9 +26,9 @@ SR = 22050
 
 SKILLS = ["speed", "dash", "mist_step", "night_vision", "bat_form", "fangs", "regen", "blood_sense", "hypnosis", "sun_ward",
           "shadow_cloak", "blood_lance", "dominate"]
-ITEMS = ["blood_bottle", "hawthorn_tincture", "sunlit_tincture", "wooden_stake"]
+ITEMS = ["blood_bottle", "hawthorn_tincture", "sunlit_tincture", "wooden_stake", "wolfsbane_tincture"]
 # Bumped whenever a skill or item is added, so the seeds of what came before never move.
-NEW_ITEM_SEED = {"wooden_stake": 20}
+NEW_ITEM_SEED = {"wooden_stake": 20, "wolfsbane_tincture": 21}
 NEW_SKILL_SEED = {"shadow_cloak": 60, "blood_lance": 61, "dominate": 62}
 
 
@@ -313,6 +313,23 @@ ICONS = {
         "    kOk",
         "     k",
     ],
+    "wolfsbane_tincture": [
+        "         vV",
+        "      kkkkvv",
+        "      kcckV",
+        "      kcck",
+        "     keeeek",
+        "     keEEek",
+        "    keeEEeek",
+        "   keevvvvEek",
+        "   kevvwvvvEk",
+        "   kvwvvVvvVk",
+        "   kvvvvvvvVk",
+        "   kvvVvvvVVk",
+        "   kVvvvvvVVk",
+        "    kVVVVVVk",
+        "     kkkkkk",
+    ],
     "shadow_cloak": [
         "      kkkk",
         "     kGGGGk",
@@ -527,6 +544,58 @@ def hunter(name="vampire_hunter", coat=(40, 30, 26), leather=(58, 40, 30), hair=
     box_uv(img, 0, 22, 4, 12, 4, (46, 40, 38), 38, 3)         # legs
     img[22 + 4 + 8:22 + 16, 0:16, :3] = (24, 18, 14)          # boots
     write_png(img, ASSETS, "textures", "entity", name + ".png")
+
+
+def werewolf():
+    """64x64 zombie layout, but nothing human left: grey-brown fur, a long dark muzzle, fangs, torn trousers, claws."""
+    img = np.zeros((64, 64, 4), float)
+    fur = (84, 72, 64)
+    dark = (46, 38, 34)
+    light = (132, 120, 108)
+    fx, fy = 8, 8
+    img[0:16, 0:32] = cloth(16, 32, 81, fur, 9)
+    img[0:8, 8:24, :3] = np.array(dark) + noise(8, 16, 82, 6)[..., 0:1]   # top of the head
+    img[8:16, 24:32, :3] = np.array(dark) + noise(8, 8, 83, 6)[..., 0:1]  # back of the head
+    img[fy:fy + 3, fx:fx + 8, :3] = dark                         # heavy brow ridge
+    img[fy + 3, fx + 1:fx + 3, :3] = (20, 14, 10)                # eye sockets (the glow layer lights them)
+    img[fy + 3, fx + 5:fx + 7, :3] = (20, 14, 10)
+    img[fy + 4:fy + 8, fx + 2:fx + 6, :3] = light               # the muzzle
+    img[fy + 4, fx + 3:fx + 5, :3] = (24, 18, 18)               # nose
+    img[fy + 6, fx + 1:fx + 7, :3] = (70, 20, 24)               # mouth
+    img[fy + 7, fx + 2, :3] = img[fy + 7, fx + 5, :3] = (236, 230, 220)   # fangs
+    img[fy + 6, fx + 1, :3] = img[fy + 6, fx + 6, :3] = (236, 230, 220)
+    # Hat layer: tufts of fur around the head and two ears on top.
+    hat = np.zeros((16, 32, 4), float)
+    r = rng(84)
+    for y in range(8, 16):
+        for x in range(32):
+            if r.random() < 0.35 and not (40 - 32 <= x < 48 - 32 and y >= 11):   # keep the face clear
+                hat[y, x, :3] = np.array(fur) * (0.7 + 0.5 * r.random())
+                hat[y, x, 3] = 255
+    for ex in (1, 6):                                                # ears on the top face
+        hat[1:4, 8 + ex:10 + ex, :3] = dark
+        hat[1:4, 8 + ex:10 + ex, 3] = 255
+    img[0:16, 32:64] = hat
+    # Body: fur, a paler chest, rags of a shirt.
+    img[16:32, 16:40] = cloth(16, 24, 85, fur, 9)
+    img[21:28, 21:27, :3] = light
+    img[29:32, 20:28, :3] = (96, 70, 50)
+    # Arms: fur, black claws.
+    img[16:32, 40:56] = cloth(16, 16, 86, fur, 9)
+    img[30:32, 40:56, :3] = (20, 16, 14)
+    img[16:20, 48:56, :3] = (20, 16, 14)
+    # Legs: torn trousers over fur.
+    img[16:32, 0:16] = cloth(16, 16, 87, (52, 50, 70), 5)
+    for x in range(16):
+        tear = 24 + int(rng(88 + x).integers(0, 5))
+        img[tear:32, x, :3] = np.array(fur) + rng(89 + x).normal(0, 8)
+    img[..., 3] = np.where(img[..., :3].sum(axis=2) > 0, 255, img[..., 3])
+    img[0:16, 32:64, 3] = hat[..., 3]
+    write_png(img, ASSETS, "textures", "entity", "werewolf.png")
+    eyes = np.zeros((64, 64, 4), float)
+    eyes[fy + 3, fx + 1:fx + 3] = (255, 196, 40, 255)
+    eyes[fy + 3, fx + 5:fx + 7] = (255, 196, 40, 255)
+    write_png(eyes, ASSETS, "textures", "entity", "werewolf_eyes.png")
 
 
 def coffin_textures():
@@ -748,6 +817,36 @@ def new_sounds():
     tt = t(1.0)
     save("dominate", (sweep(220, 110, 1.0) + sweep(223, 111, 1.0) + 0.5 * sweep(110, 55, 1.0, "saw") * 0.3) * env(len(tt), 0.05, 0.5), 0.6)
 
+    # Werewolf howl: a rising, wavering tone with a rough edge, held, then falling away.
+    sec = 2.6
+    tt = t(sec)
+    contour = np.interp(tt, [0, 0.4, 1.8, 2.6], [260, 520, 500, 300])
+    f = contour * (1 + 0.012 * np.sin(2 * np.pi * 6 * tt))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)
+    breathy = highpass(r.normal(0, 1, len(tt)), 0.3) * 0.12
+    save("howl", (tone + breathy) * env(len(tt), 0.3, 0.9), 0.7)
+
+    # Growl: low, rough, pulsing.
+    def growl(sec, seed, f0):
+        rr = rng(seed)
+        n = int(sec * SR)
+        rough = lowpass(rr.normal(0, 1, n), 0.05) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 28 * t(sec))))
+        return rough + 0.5 * sweep(f0, f0 * 0.8, sec, "saw") * 0.4
+    save("werewolf_growl", lowpass(growl(1.2, 401, 70), 0.2) * env(int(1.2 * SR), 0.1, 0.4), 0.7)
+    save("werewolf_hurt", np.concatenate([highpass(r.normal(0, 1, int(0.04 * SR)), 0.5) * 0.5,
+                                          sweep(700, 380, 0.3) * env(int(0.3 * SR), 0.01, 0.2) + 0.3 * growl(0.3, 402, 120)]), 0.7)
+    save("werewolf_death", (sweep(420, 120, 1.6) + 0.4 * growl(1.6, 403, 60)) * env(int(1.6 * SR), 0.05, 1.0), 0.7)
+
+    # Transformation: bones cracking over a swelling growl.
+    n = int(1.4 * SR)
+    cracks = np.zeros(n)
+    for at in (0.1, 0.25, 0.33, 0.52, 0.7, 0.78, 0.95):
+        i = int(at * SR)
+        c = highpass(r.normal(0, 1, int(0.025 * SR)), 0.6) * np.linspace(1, 0, int(0.025 * SR))
+        cracks[i:i + len(c)] += c
+    save("transform", cracks + lowpass(growl(1.4, 404, 55), 0.15) * np.linspace(0.2, 1, n) ** 2 * 0.8, 0.85)
+
     # Shadow cloak: a breath pulled in, and gone.
     n = int(0.6 * SR)
     save("cloak", lowpass(highpass(r.normal(0, 1, n), 0.2), 0.3) * np.linspace(1, 0, n) ** 2 * env(n, 0.08, 0.1), 0.5)
@@ -760,6 +859,8 @@ SUBTITLES = {
     "nightwalker_ambient": "Nightwalker breathes", "nightwalker_hurt": "Nightwalker hisses", "nightwalker_death": "Nightwalker crumbles",
     "hunt_horn": "A hunting horn, far off", "blood_lance": "Blood lance flies", "stake": "Stake goes in", "coffin": "Coffin lid scrapes",
     "dominate": "A will is taken", "cloak": "Shadows close",
+    "howl": "Something howls", "werewolf_growl": "Werewolf growls", "werewolf_hurt": "Werewolf yelps",
+    "werewolf_death": "Werewolf dies", "transform": "Bones crack and reshape",
 }
 
 
@@ -775,6 +876,7 @@ def models():
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "nightwalker_spawn_egg.json")
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "vampire_hunter_spawn_egg.json")
     write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "hunter_captain_spawn_egg.json")
+    write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", "werewolf_spawn_egg.json")
     write_json({"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/wooden_stake"}}, ASSETS, "models", "item", "wooden_stake.json")
     coffin_models()
 
@@ -850,6 +952,26 @@ def lang():
         "entity.nightvein.nightwalker": "Nightwalker",
         "entity.nightvein.vampire_hunter": "Vampire Hunter",
         "entity.nightvein.hunter_captain": "Hunter Captain",
+        "entity.nightvein.werewolf": "Werewolf",
+        "item.nightvein.werewolf_spawn_egg": "Werewolf Spawn Egg",
+        "item.nightvein.wolfsbane_tincture": "Wolfsbane Tincture",
+        "item.nightvein.wolfsbane_tincture.desc": "Cures lycanthropy. Not under a full moon: the moon won't let go.",
+        "key.nightvein.transform": "Werewolf: change shape",
+        "hud.nightvein.wolf": "WOLF",
+        "hud.nightvein.moonbound": "FULL MOON",
+        "screen.nightvein.lycan": "Werewolf. The vampire's thirst can't take you now. J to change shape; in wolf form, R to leap and X to howl.",
+        "msg.nightvein.lycan.bitten": "Teeth, and a wolf's breath. Something in your blood is answering the moon. (A Wolfsbane Tincture might still help.)",
+        "msg.nightvein.lycan.hint": "You're a werewolf. Press J to change shape; the full moon will change you whether you like it or not.",
+        "msg.nightvein.lycan.moon": "The full moon drags you into the wolf",
+        "msg.nightvein.lycan.dawn": "The moon lets you go",
+        "msg.nightvein.lycan.starving": "Too hungry to hold the shape",
+        "msg.nightvein.lycan.hungry": "You're too hungry to change",
+        "msg.nightvein.lycan.moonbound": "The moon holds you in this shape until dawn",
+        "msg.nightvein.lycan.no_items": "Paws can't use that",
+        "msg.nightvein.lycan.cured": "The wolf in your blood goes quiet. For good.",
+        "msg.nightvein.lycan.moon_wont": "Under a full moon? The wolf just laughs.",
+        "msg.nightvein.wolf_blood": "Wolf's blood. It burns going down.",
+        "msg.nightvein.dead_blood": "Your blood is dead. The curse has nothing to take hold of.",
         "item.nightvein.hunter_captain_spawn_egg": "Hunter Captain Spawn Egg",
         "entity.nightvein.fledgling": "%s's Fledgling",
         "msg.nightvein.sired": "It gets back up. It's yours now.",
@@ -878,6 +1000,7 @@ def lang():
         "msg.nightvein.lance.miss": "Your blood splashes on the stone",
         "msg.nightvein.dusk": "You wake to the dark. It's dusk.",
         "commands.nightvein.hunt": "Sent %s hunters after %s",
+        "commands.nightvein.status.lycan": "%s: werewolf, %s",
         "commands.nightvein.hunt.failed": "Couldn't find anywhere for the hunters to stand",
         "death.attack.nightvein.bite": "%1$s was drained dry",
         "death.attack.nightvein.bite.player": "%1$s was drained dry by %2$s",
@@ -972,9 +1095,31 @@ def shaped(name, pattern, key, count=1, category="misc"):
     }, DATA, "recipe", name + ".json")
 
 
+def werewolf_data():
+    write_json({
+        "type": "minecraft:entity",
+        "pools": [
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:leather",
+                                      "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]}]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:bone",
+                                      "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 0, "max": 2}}]}]},
+            {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:wolfsbane_tincture"}],
+             "conditions": [{"condition": "minecraft:killed_by_player"}, chance(0.08)]},
+        ],
+    }, DATA, "loot_table", "entities", "werewolf.json")
+    # A biome modifier takes one tag (or a list of biome ids), so forests and taiga get one each.
+    for tag in ("is_forest", "is_taiga"):
+        write_json({
+            "type": "neoforge:add_spawns",
+            "biomes": f"#minecraft:{tag}",
+            "spawners": {"type": f"{NS}:werewolf", "weight": 8, "minCount": 1, "maxCount": 1},
+        }, DATA, "neoforge", "biome_modifier", f"werewolf_spawns_{tag.removeprefix('is_')}.json")
+
+
 def recipes():
     shapeless("hawthorn_tincture", ["minecraft:glass_bottle", "minecraft:sweet_berries", "minecraft:golden_carrot", "minecraft:sugar"])
     shapeless("sunlit_tincture", ["hawthorn_tincture", "minecraft:sunflower", "minecraft:golden_apple", "minecraft:glowstone_dust"])
+    shapeless("wolfsbane_tincture", ["minecraft:glass_bottle", "minecraft:blue_orchid", "minecraft:fermented_spider_eye", "minecraft:sugar"])
     shaped("wooden_stake", ["  F", " S ", "S  "], {"F": "minecraft:flint", "S": "minecraft:stick"}, category="equipment")
     shaped("coffin", ["PPP", "WNW", "PPP"], {"P": "minecraft:dark_oak_planks", "W": "minecraft:red_wool", "N": "minecraft:iron_nugget"})
 
@@ -1071,9 +1216,13 @@ ADVANCEMENTS = {
     "sire": ("nightwalker_spawn_egg", "first_skill", "goal"),
     "unseen": ("minecraft:black_dye", "turned", "task"),
     "captain_slain": ("hunter_captain_spawn_egg", "hunter_slain", "challenge"),
+    "moonstruck": ("werewolf_spawn_egg", "root", "task"),
+    "full_moon": ("minecraft:clock", "moonstruck", "goal"),
+    "old_enemies": ("minecraft:bone", "root", "task"),
+    "wolfsbane": ("wolfsbane_tincture", "moonstruck", "task"),
 }
 ADVANCEMENT_TEXT = {
-    "root": ("Nightvein", "Get bitten on the neck"),
+    "root": ("Nightvein", "Get bitten by something that isn't human"),
     "hawthorn": ("Not Tonight", "Stop the turning with a Hawthorn Tincture"),
     "turned": ("Forever Night", "Finish turning into a vampire"),
     "first_skill": ("Acquired Taste", "Drink enough blood to learn a vampire skill"),
@@ -1087,6 +1236,10 @@ ADVANCEMENT_TEXT = {
     "sire": ("Bloodline", "Kill a villager with a bite to the neck, and watch it get back up"),
     "unseen": ("Without a Trace", "Feed on someone asleep, hypnotised, or from inside the Shadow Cloak"),
     "captain_slain": ("Who Hunts the Hunters", "Kill a Hunter Captain"),
+    "moonstruck": ("Moonstruck", "Get bitten by a werewolf and carry the curse"),
+    "full_moon": ("Bad Moon Rising", "Change under the full moon"),
+    "old_enemies": ("Old Enemies", "Kill a werewolf as a vampire, or a vampire as a werewolf"),
+    "wolfsbane": ("Wolfsbane", "Cure lycanthropy with a Wolfsbane Tincture"),
 }
 
 
@@ -1142,6 +1295,7 @@ def main():
     # The captain: a crimson coat, grey in the hair and a full grey beard. Same seeds, so only the colours differ.
     hunter("hunter_captain", coat=(70, 18, 24), leather=(34, 26, 24), hair=(120, 116, 112), lining=(200, 170, 60), beard=(140, 136, 130))
     coffin_textures()
+    werewolf()
     logo()
     sounds()
     new_sounds()
@@ -1152,6 +1306,7 @@ def main():
     damage_types()
     loot_and_spawns()
     new_loot()
+    werewolf_data()
     advancements()
 
 

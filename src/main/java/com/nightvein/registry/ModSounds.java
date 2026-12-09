@@ -29,6 +29,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> COFFIN = reg("coffin");
     public static final DeferredHolder<SoundEvent, SoundEvent> DOMINATE = reg("dominate");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLOAK = reg("cloak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HOWL = reg("howl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_GROWL = reg("werewolf_growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_HURT = reg("werewolf_hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEREWOLF_DEATH = reg("werewolf_death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRANSFORM = reg("transform");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Nightvein.id(name)));

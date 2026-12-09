@@ -42,6 +42,13 @@ public final class VampHud {
         LocalPlayer me = mc.player;
         if (me == null || mc.options.hideGui || !mc.gameMode.canHurtPlayer()) return;
         VampData d = Vampires.get(me);
+        if (d.wolf()) {
+            // Over the food bar, which a werewolf keeps: the shape runs on it.
+            int r = g.guiWidth() / 2 + 91;
+            int yy = g.guiHeight() - mc.gui.rightHeight - 10;
+            label(g, mc, Component.translatable(d.moonbound ? "hud.nightvein.moonbound" : "hud.nightvein.wolf"), d.moonbound ? 0xFFD040 : 0xB89A70, r, yy);
+            return;
+        }
         if (!d.isVampire()) return;
         int right = g.guiWidth() / 2 + 91;
         int y = g.guiHeight() - mc.gui.rightHeight;

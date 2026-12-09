@@ -118,5 +118,35 @@
     "sounds": [
       "nightvein:cloak"
     ]
+  },
+  "howl": {
+    "subtitle": "subtitles.nightvein.howl",
+    "sounds": [
+      "nightvein:howl"
+    ]
+  },
+  "werewolf_growl": {
+    "subtitle": "subtitles.nightvein.werewolf_growl",
+    "sounds": [
+      "nightvein:werewolf_growl"
+    ]
+  },
+  "werewolf_hurt": {
+    "subtitle": "subtitles.nightvein.werewolf_hurt",
+    "sounds": [
+      "nightvein:werewolf_hurt"
+    ]
+  },
+  "werewolf_death": {
+    "subtitle": "subtitles.nightvein.werewolf_death",
+    "sounds": [
+      "nightvein:werewolf_death"
+    ]
+  },
+  "transform": {
+    "subtitle": "subtitles.nightvein.transform",
+    "sounds": [
+      "nightvein:transform"
+    ]
   }
 }

@@ -22,6 +22,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModEntities.NIGHTWALKER.get(), NightwalkerRenderer::new);
         e.registerEntityRenderer(ModEntities.VAMPIRE_HUNTER.get(), VampireHunterRenderer::new);
         e.registerEntityRenderer(ModEntities.HUNTER_CAPTAIN.get(), VampireHunterRenderer::new);
+        e.registerEntityRenderer(ModEntities.WEREWOLF.get(), com.nightvein.client.render.WerewolfRenderer::new);
     }
 
     @SubscribeEvent

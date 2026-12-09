@@ -54,10 +54,14 @@ public class SkillScreen extends Screen {
         VampData d = data();
         g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.DARK_RED), width / 2, top() - 44, 0xFFFFFF);
         if (!d.isVampire()) {
-            Component msg = d.isTurning()
+            Component msg = d.lycan() ? Component.translatable("screen.nightvein.lycan") : d.isTurning()
                     ? Component.translatable("screen.nightvein.turning", Math.round(Vampires.turningProgress(d) * 100))
                     : Component.translatable("screen.nightvein.human");
-            g.drawCenteredString(font, msg, width / 2, height / 2, 0xAAAAAA);
+            int y = height / 2;
+            for (FormattedCharSequence line : font.split(msg, 300)) {
+                g.drawCenteredString(font, line, width / 2, y, 0xAAAAAA);
+                y += 11;
+            }
             return;
         }
         g.drawCenteredString(font, Component.translatable("screen.nightvein.points", d.points(),

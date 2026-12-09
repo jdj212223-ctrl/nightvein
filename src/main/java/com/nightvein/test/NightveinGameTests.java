@@ -28,6 +28,8 @@ import com.nightvein.vamp.Tackle;
 import com.nightvein.vamp.VampData;
 import com.nightvein.vamp.VampTicker;
 import com.nightvein.vamp.Vampires;
+import com.nightvein.vamp.Werewolves;
+import com.nightvein.entity.Werewolf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -115,7 +117,7 @@ public class NightveinGameTests {
 
     @GameTest(template = "arena")
     public static void dataSurvivesSaveAndLoad(GameTestHelper helper) {
-        VampData data = new VampData(Stage.VAMPIRE, 0, 12.5f, 40f, Map.of(Skill.SPEED, 2, Skill.FANGS, 1), true, false, true, true, 17f, 300);
+        VampData data = new VampData(Stage.VAMPIRE, 0, 12.5f, 40f, Map.of(Skill.SPEED, 2, Skill.FANGS, 1), true, false, true, true, 17f, 300, false, false);
         Tag tag = VampData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
         VampData back = VampData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
         helper.assertTrue(back.stage() == Stage.VAMPIRE, "stage lost");
@@ -722,6 +724,108 @@ public class NightveinGameTests {
         helper.assertFalse(d.rushing, "no Bloodrush while crashed");
         helper.assertTrue(Powers.dashPower(1, ChromefleshCompat.hasCyberlegs(hybrid)) > Powers.dashPower(1, false), "cyberlegs throw a dash further");
         helper.succeed();
+    }
+
+
+    // ------------------------------------------------------------------ werewolves
+
+    private static ServerPlayer lycan(GameTestHelper helper, Vec3 at, float yaw) {
+        ServerPlayer p = player(helper, at, yaw);
+        helper.assertTrue(Werewolves.infect(p), "a human can catch the curse");
+        return p;
+    }
+
+    @GameTest(template = "arena")
+    public static void theCurseAndTheDeadDontMix(GameTestHelper helper) {
+        ServerPlayer wolf = lycan(helper, new Vec3(1.5, 1, 1.5), 0);
+        helper.assertTrue(Werewolves.isLycan(wolf), "should be cursed");
+        helper.assertFalse(Werewolves.infect(wolf), "can't be cursed twice");
+        helper.assertFalse(Vampires.infect(wolf), "a werewolf can't be turned");
+        helper.assertTrue(Vampires.get(wolf).stage() == Stage.HUMAN, "still human by day");
+        ServerPlayer vamp = vampire(helper, new Vec3(3.5, 1, 1.5), 0);
+        helper.assertFalse(Werewolves.infect(vamp), "a vampire can't catch the curse");
+        helper.assertFalse(Werewolves.isLycan(vamp), "and isn't cursed");
+        // The curse survives a save.
+        Tag tag = VampData.CODEC.encodeStart(NbtOps.INSTANCE, Vampires.get(wolf)).getOrThrow();
+        VampData back = VampData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        helper.assertTrue(back.lycan(), "lycan should be saved");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void wolfShapeIsStrongerAndCostsFood(GameTestHelper helper) {
+        ServerPlayer p = lycan(helper, new Vec3(1.5, 1, 1.5), 0);
+        double speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED), damage = p.getAttributeValue(Attributes.ATTACK_DAMAGE), armor = p.getAttributeValue(Attributes.ARMOR);
+        p.getFoodData().setFoodLevel(Werewolves.MIN_FOOD - 1);
+        helper.assertFalse(Werewolves.transform(p, true, false), "too hungry to change");
+        p.getFoodData().setFoodLevel(20);
+        helper.assertTrue(Werewolves.transform(p, true, false), "should change");
+        helper.assertTrue(Werewolves.isWolf(p), "should be a wolf");
+        helper.assertTrue(p.getAttributeValue(Attributes.MOVEMENT_SPEED) > speed, "faster");
+        helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, "harder claws");
+        helper.assertTrue(p.getAttributeValue(Attributes.ARMOR) > armor, "thicker hide");
+        helper.assertTrue(VampireHunter.prey(p), "hunters hunt wolves");
+        helper.assertTrue(Werewolves.leap(p), "wolves leap");
+        helper.assertFalse(Werewolves.leap(p), "leap cools down");
+        helper.assertTrue(Werewolves.transform(p, false, false), "should change back");
+        helper.assertTrue(p.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed, "speed back to normal");
+        helper.assertTrue(p.getAttributeValue(Attributes.ARMOR) == armor, "armor back to normal");
+        helper.assertFalse(VampireHunter.prey(p), "a man is no hunter's prey");
+        helper.assertFalse(Werewolves.leap(p), "people don't leap like that");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void theFullMoonForcesTheChange(GameTestHelper helper) {
+        ServerPlayer p = lycan(helper, new Vec3(1.5, 1, 1.5), 0);
+        VampData d = Vampires.get(p);
+        p.getFoodData().setFoodLevel(1);
+        Werewolves.applyMoon(p, d, true);
+        helper.assertTrue(d.wolf() && d.moonbound, "the full moon changes you, fed or not");
+        helper.assertFalse(Werewolves.transform(p, false, false), "no changing back under the full moon");
+        helper.assertTrue(Werewolves.cure(p, false) == Werewolves.CureResult.FULL_MOON, "wolfsbane won't work while moonbound");
+        helper.assertTrue(d.lycan(), "still cursed");
+        Werewolves.applyMoon(p, d, false);
+        helper.assertFalse(d.wolf() || d.moonbound, "dawn lets you go");
+        helper.assertTrue(Werewolves.cure(p, true) == Werewolves.CureResult.FULL_MOON, "not under a full moon either");
+        helper.assertTrue(Werewolves.cure(p, false) == Werewolves.CureResult.CURED, "wolfsbane on any other night");
+        helper.assertFalse(d.lycan(), "cured");
+        helper.assertTrue(Werewolves.cure(p, false) == Werewolves.CureResult.NOT_CURSED, "nothing left to cure");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void wolfBloodBurnsVampires(GameTestHelper helper) {
+        ServerPlayer wolf = lycan(helper, new Vec3(1.5, 1, 2.5), 0);
+        ServerPlayer vamp = vampire(helper, new Vec3(1.5, 1, 1.5), 0);
+        Powers.bite(vamp, wolf, wolf.position().add(0, 1, 0));
+        helper.assertTrue(vamp.hasEffect(MobEffects.POISON), "wolf's blood should poison");
+        helper.assertTrue(Werewolves.isLycan(wolf) && Vampires.get(wolf).stage() == Stage.HUMAN, "and the werewolf doesn't turn");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void clawsHitTheDeadHarder(GameTestHelper helper) {
+        ServerPlayer wolf = lycan(helper, new Vec3(1.5, 1, 1.5), 0);
+        Werewolves.transform(wolf, true, true);
+        ServerPlayer man = player(helper, new Vec3(5.5, 1, 1.5), 0);
+        Nightwalker a = helper.spawn(ModEntities.NIGHTWALKER.get(), new BlockPos(1, 1, 4)), b = helper.spawn(ModEntities.NIGHTWALKER.get(), new BlockPos(5, 1, 4));
+        a.setNoAi(true);
+        b.setNoAi(true);
+        float ha = a.getHealth(), hb = b.getHealth();
+        a.hurt(a.damageSources().playerAttack(wolf), 4);
+        b.hurt(b.damageSources().playerAttack(man), 4);
+        float lostA = ha - a.getHealth(), lostB = hb - b.getHealth();
+        helper.assertTrue(lostB > 0 && lostA > lostB * 1.3f, "claws should hit a vampire harder: " + lostA + " vs " + lostB);
+
+        Werewolf mob = helper.spawn(ModEntities.WEREWOLF.get(), new BlockPos(6, 1, 6));
+        helper.assertTrue(mob.getMaxHealth() >= 40, "werewolves are tough");
+        mob.setHealth(20);
+        mob.setRemainingFireTicks(0);
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(mob.getHealth() > 20, "werewolves heal");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ VoidClip

@@ -25,7 +25,9 @@ public final class VampData {
             Codec.BOOL.optionalFieldOf("bat", false).forGetter(VampData::bat),
             Codec.BOOL.optionalFieldOf("cloak", false).forGetter(VampData::cloak),
             Codec.FLOAT.optionalFieldOf("infamy", 0f).forGetter(VampData::infamy),
-            Codec.INT.optionalFieldOf("hunt_cooldown", 0).forGetter(VampData::huntCooldown)
+            Codec.INT.optionalFieldOf("hunt_cooldown", 0).forGetter(VampData::huntCooldown),
+            Codec.BOOL.optionalFieldOf("lycan", false).forGetter(VampData::lycan),
+            Codec.BOOL.optionalFieldOf("wolf", false).forGetter(VampData::wolf)
     ).apply(i, VampData::new));
 
     public static final float MAX_INFAMY = 100f;
@@ -41,6 +43,8 @@ public final class VampData {
     private boolean cloak;
     private float infamy;
     private int huntCooldown;
+    private boolean lycan;
+    private boolean wolf;
 
     // Not saved.
     public int biteCooldown;
@@ -56,6 +60,10 @@ public final class VampData {
     public boolean hidden;
     /** Thralls this player holds right now (synced for the HUD; the server's truth is {@link Thralls}). */
     public int thralls;
+    /** Werewolf: held in wolf shape by the full moon. */
+    public boolean moonbound;
+    public int leapCooldown;
+    public int howlCooldown;
     /** Ticks left of a dash, during which anything you run into gets tackled. */
     public int dashTicks;
     /** Ticks left of a Bloodrush crash (ran the chrome dry). */
@@ -63,11 +71,12 @@ public final class VampData {
     public boolean rushing;
 
     public VampData() {
-        this(Stage.HUMAN, 0, 0f, 0f, Map.of(), false, false, false, false, 0f, 0);
+        this(Stage.HUMAN, 0, 0f, 0f, Map.of(), false, false, false, false, 0f, 0, false, false);
     }
 
     public VampData(Stage stage, int turning, float blood, float drunk, Map<Skill, Integer> skills,
-                    boolean nightVision, boolean bloodSense, boolean bat, boolean cloak, float infamy, int huntCooldown) {
+                    boolean nightVision, boolean bloodSense, boolean bat, boolean cloak, float infamy, int huntCooldown,
+                    boolean lycan, boolean wolf) {
         this.stage = stage;
         this.turning = turning;
         this.blood = blood;
@@ -81,6 +90,28 @@ public final class VampData {
         this.cloak = cloak;
         this.infamy = Mth.clamp(infamy, 0f, MAX_INFAMY);
         this.huntCooldown = Math.max(0, huntCooldown);
+        this.lycan = lycan;
+        this.wolf = lycan && wolf;
+    }
+
+    /** Carries the werewolf's curse. Never at the same time as being (or turning into) a vampire. */
+    public boolean lycan() {
+        return lycan;
+    }
+
+    /** In wolf shape right now. */
+    public boolean wolf() {
+        return wolf;
+    }
+
+    public void setLycan(boolean lycan) {
+        this.lycan = lycan;
+        if (!lycan) wolf = moonbound = false;
+    }
+
+    public void setWolf(boolean wolf) {
+        this.wolf = lycan && wolf;
+        if (!this.wolf) moonbound = false;
     }
 
     public Stage stage() {
@@ -220,6 +251,7 @@ public final class VampData {
         drunk = 0;
         skills.clear();
         nightVision = bloodSense = bat = cloak = hidden = false;
+        lycan = wolf = moonbound = false;
         infamy = 0;
         huntCooldown = 0;
         dashTicks = crash = staked = revealed = thralls = 0;
@@ -273,6 +305,6 @@ public final class VampData {
     }
 
     public VampData copy() {
-        return new VampData(stage, turning, blood, drunk, skills, nightVision, bloodSense, bat, cloak, infamy, huntCooldown);
+        return new VampData(stage, turning, blood, drunk, skills, nightVision, bloodSense, bat, cloak, infamy, huntCooldown, lycan, wolf);
     }
 }

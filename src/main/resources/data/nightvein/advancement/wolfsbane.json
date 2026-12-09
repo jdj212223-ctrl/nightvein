@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "nightvein:wolfsbane_tincture"
+    },
+    "title": {
+      "translate": "advancements.nightvein.wolfsbane.title"
+    },
+    "description": {
+      "translate": "advancements.nightvein.wolfsbane.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "nightvein:moonstruck"
+}

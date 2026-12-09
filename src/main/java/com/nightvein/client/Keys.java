@@ -16,7 +16,9 @@ public final class Keys {
     public static final KeyMapping LANCE = key("blood_lance", GLFW.GLFW_KEY_Z);
     public static final KeyMapping CLOAK = key("shadow_cloak", GLFW.GLFW_KEY_H);
     public static final KeyMapping SKILLS = key("skills", GLFW.GLFW_KEY_K);
-    public static final KeyMapping[] ALL = {BITE, DASH, MIST, HYPNOSIS, BAT, BLOOD_SENSE, NIGHT_VISION, LANCE, CLOAK, SKILLS};
+    /** Werewolves: change shape. In wolf shape the dash key leaps and the hypnosis key howls. */
+    public static final KeyMapping TRANSFORM = key("transform", GLFW.GLFW_KEY_J);
+    public static final KeyMapping[] ALL = {BITE, DASH, MIST, HYPNOSIS, BAT, BLOOD_SENSE, NIGHT_VISION, LANCE, CLOAK, SKILLS, TRANSFORM};
 
     private static KeyMapping key(String name, int key) {
         return new KeyMapping("key.nightvein." + name, InputConstants.Type.KEYSYM, key, CATEGORY);
